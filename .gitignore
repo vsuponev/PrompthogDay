@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Don't commit individual game state by default; the user opts in per game.
+# games/*/day-*-*.md
+# (Commenting out the above pattern: for the v1 dogfood, we DO commit the
+#  Dinner Party run so the experiment results are reproducible.)
