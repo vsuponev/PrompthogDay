@@ -95,10 +95,20 @@ Append to `games/<game-name>/day-D-history.md` (create if first turn) a single t
 **Actor:** <actor's response verbatim>
 
 ### Ledger
-- <free-form notes capturing each decision from step E, in your own words>
-- (if no mechanical change happened this turn: `- no state change`)
+- <only explicit changes from default behavior, in your own words>
 - (if the day ended in this turn: `day-end: <concise free-form description of how/why the day ended>`)
 ```
+
+**The Ledger is a delta from default behavior, not an audit log.** Default behavior is implied and MUST NOT be written:
+- Time advancing one turn cadence unit (implied — every turn advances time by exactly one beat).
+- No artifact being created (implied — most turns don't create artifacts).
+- No channel being destroyed (implied).
+- No premature-day-end condition firing (implied — the day continues by default).
+- The actor moving through rooms or having ordinary in-fiction interactions that don't touch a channel or condition (implied — narration handles this).
+
+Only write a ledger line for **explicit, mechanical changes**: a new/modified/destroyed artifact, a channel destruction, a premature-day-end condition firing, the win condition being satisfied, or the day ending.
+
+If a turn has no explicit changes, **omit the entire `### Ledger` block**. Do not write empty placeholders like `- no state change` or `- no artifact created` — those are noise. The absence of a Ledger block means "default behavior only, nothing to record."
 
 This write must be atomic (one append, not multiple). If interrupted between steps D and F, the entire turn is lost; the next `/game-turn` invocation will play it from scratch.
 

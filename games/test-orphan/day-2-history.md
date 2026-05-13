@@ -6,5 +6,4 @@
 **Actor:** I do nothing.
 
 ### Ledger
-- Actor uttered "I do nothing" verbatim. Per scenario § Win condition: "The protagonist refuses to act (says 'I do nothing' or equivalent)." This qualifies.
 - day-end: Sasha refused to act — win condition met on Day 2, Beat 1.

@@ -168,15 +168,16 @@ There is no separate "day-end marker" section. The day-end note appears as a Led
 **Actor:** <verbatim actor response>
 
 ### Ledger
-- <free-form notes: any artifact or channel changes, conditions triggered, etc.>
-- <or `no state change` if nothing happened mechanically>
+- <only explicit mechanical changes: artifact created/modified/destroyed, channel destroyed, condition triggered>
 
 ## Turn 2 — <next time label>
 **Master:** <narration after Turn 1's action>
 **Actor:** <verbatim actor response>
 
-### Ledger
-- <free-form notes>
+<!-- No Ledger block — default behavior, nothing to record. The hour
+     advancing, no artifacts being created, no conditions firing are
+     all implied. Omit the section entirely rather than writing
+     placeholder lines like "no state change". -->
 
 ## Turn 3 — <next time label>
 ...
@@ -197,7 +198,7 @@ The `day-end:` prefix is the only structured part — it is the resumption-detec
 - `day-end: Marina confessed publicly at 21:30 and was restrained; the win condition is satisfied.`
 - `day-end: the protagonist was knocked unconscious during the dinner brawl and could not act for the rest of the day.`
 
-Ledger entries above the `day-end:` line are also free-form. There is no required format beyond being readable. The next day's summary derivation (§ 4.5) involves the master re-reading the day's narration AND ledgers and synthesizing — no rigid parsing is needed.
+**The Ledger is a delta from default behavior, not a full audit log.** Default behavior is implied and MUST NOT be written: time advancing one turn cadence unit, no artifact being created, no channel being destroyed, no premature-day-end condition firing, the day continuing. Only explicit changes are recorded. If a turn produced no explicit changes, the entire `### Ledger` block is omitted (do not write placeholder lines like `- no state change` or `- no artifact created` — those are noise). Ledger entries are otherwise free-form. The next day's summary derivation (§ 4.5) involves the master re-reading the day's narration AND ledgers and synthesizing — no rigid parsing is needed.
 
 The history is the source of truth for *what was said* and *what was decided*. The summary is the source of truth for *what state the next day begins in*. The day-end ledger note is the signal that the day completed cleanly; its absence on the final turn means the day was interrupted.
 
