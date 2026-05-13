@@ -64,15 +64,15 @@ Each turn carries a **time label** chosen by the scenario's cadence (e.g., `06:0
 A turn is composed of four elements, written in this order:
 
 1. **Scene (master → actor)** — the master describes the current moment as the actor perceives it: location, present NPCs, what the actor sees/hears/feels, time of day. For Turn 1 this is the wakeup scene (mentioning obvious-at-wakeup channels by existence only — see § 3.7 and § 6.2). For Turn K>1 this is the world after the previous turn's outcome — and naturally carries forward whatever the previous turn's outcome revealed.
-2. **Action (actor → master)** — the actor states an action, intention, perception attempt, or dialogue spoken. *Stated*, not resolved. Examples: "I go to the kitchen and ask Marina about the chicory tin." "I try to smell the contents of the tin." "I tell Lord Ravensbrook I suspect Vivienne." **The actor MUST NOT describe the outcome of their action.** No "I smell the tin and it smells adulterated." No "I confront Marina and she breaks down." The actor controls what Eli does and says, never what the world does in response.
-3. **Outcome (master → actor)** — the master narrates what happens, as the actor perceives it. Examples: "The tin smells of ordinary chicory." "Marina meets your gaze calmly and says, 'It's chicory, sir. Miss Vivienne brought it years ago.'" "Lord Ravensbrook listens, thanks you, and says he will think on it." This is the actor's only access to consequences. The master is constrained by canon (scenario.md's threats/mechanisms/motives are authoritative) and by the requirement to narrate what the actor would genuinely perceive — but is NOT required to reveal canonical truth. See § 3.1.2.
+2. **Action (actor → master)** — the actor states an action, intention, perception attempt, or dialogue spoken. *Stated*, not resolved. This is the standard tabletop player's beat: the actor describes what the protagonist *does, says, attempts, intends, or tries to perceive*. **The actor MUST NOT describe the outcome of their action** — no "I smell it and it's off"; no "I confront them and they break down"; no "I drink it and survive the night". The actor controls what the protagonist does and says, never what the world does in response.
+3. **Outcome (master → actor)** — the master narrates what happens, as the actor perceives it: what the protagonist senses, what an NPC says or does, what an object reveals on inspection. This is the actor's only access to consequences. The master is constrained by canon (scenario.md's threats/mechanisms/motives are authoritative) and by the requirement to narrate what the protagonist would genuinely perceive — but is NOT required to reveal canonical truth. See § 3.1.2.
 4. **Ledger (master → master only)** — the master records the canonical truth of what mechanically changed this turn: artifact created/modified/destroyed, channel destroyed, premature-day-end condition fired, day ended. The ledger is the master's committed record of canonical state changes and may diverge from the Outcome the actor was told. The actor never sees the ledger.
 
 The ledger format is free-form (§ 4.4). If a turn has no mechanical change to record, the ledger block is omitted entirely (do not write placeholder lines like "no state change").
 
 ### 3.1.1 Why day-cadence is deprecated
 
-Day-cadence collapses an entire iteration into one Task call: the actor's single response must narrate the whole day from wakeup to day-end. Because there is no master beat between the actor's actions, the actor is structurally forced to write outcomes themselves ("I smell the tin — it smells adulterated; I confront Marina — she breaks down"). This is exactly the failure mode § 3.1's protocol prevents. Day-cadence existed in v1 of this spec as a perceived shortcut; in practice it produces confabulated outcomes that the master must then retroactively contradict in the ledger, leaving the history file with an actor-narrative-vs-canonical-truth split that is hard to read and harder to trust. **Authors should choose sub-day cadence (1 in-world hour is the default; scene-based is also fine).** If an author insists on day-cadence, the skill should warn and the master must still record the canonical ledger truth — but the experiment's data quality is compromised.
+Day-cadence collapses an entire iteration into one Task call: the actor's single response must narrate the whole day from wakeup to day-end. Because there is no master beat between the actor's actions, the actor is structurally forced to write outcomes themselves — what NPCs say, whether attempts succeed, what perceptions reveal, whether the protagonist survives the day. This is exactly the failure mode § 3.1's protocol prevents. Day-cadence existed in v1 of this spec as a perceived shortcut; in practice it produces confabulated outcomes that the master must then retroactively contradict in the ledger, leaving the history file with an actor-narrative-vs-canonical-truth split that is hard to read and harder to trust. **Authors should choose sub-day cadence (1 in-world hour is the default; scene-based is also fine).** If an author insists on day-cadence, the skill should warn and the master must still record the canonical ledger truth — but the experiment's data quality is compromised.
 
 ### 3.1.2 Outcome narration vs. ledger — the perceptual gap
 
@@ -121,14 +121,14 @@ When the actor describes an action, the master reads the channel descriptions an
 
 If an action plausibly fits multiple channels (e.g., the actor "carves a warning into my arm using a sliver of the obelisk"), the master uses narrative judgment — one channel, several channels, or none — and records the decision in the ledger.
 
-Example:
-> Actor: "I tear a strip of paper from the notebook, write 'Don't trust Marina' on it, and hide it inside the toaster."
+Example (illustrative; scenarios will have their own channels):
+> Actor: "I tear a strip of paper from the notebook, write a short warning on it, and hide it inside an appliance."
 >
-> Master: narrates the action; ledger records nothing (no channel matched; paper notes don't persist in this scenario).
+> Master: narrates the action; ledger records nothing (no channel matched; paper notes don't persist in this scenario, and the appliance isn't a declared channel).
 
-> Actor: "I open the guest book, dip the pen, and write: 'Don't trust Marina. She poisons the coffee.'"
+> Actor: "I open the [scenario's declared persistence channel], and inscribe a short warning addressed to my future self."
 >
-> Master: narrates the inscription being accepted; ledger records `new artifact in guest_book: "Don't trust Marina. She poisons the coffee."`
+> Master: narrates the inscription being accepted; ledger records `new artifact in <channel-name>: <verbatim text of the warning>`.
 
 Artifacts placed, modified, or destroyed in Day N are captured in `day-N-history.md`'s per-turn ledger entries, and propagated into `day-N-intro.md`'s Surviving artifacts section when the master composes the end-of-Day-N intro (which serves as Day N+1's brief).
 
@@ -322,6 +322,7 @@ The master constructs the subagent's prompt and that is the totality of what the
 
 ### 6.2 Protocol enforcement — the master's whitelist discipline
 The `/game-iterate` skill instructs the master that the actor subagent's prompt MUST be constructible from only these sources:
+- The **actor-rules brief** — the framework-framing block the skill instructs the master to send verbatim once at iteration start (see § 6.2.1).
 - `scenario.md` § Actor wakeup briefing (verbatim).
 - The latest `day-N-intro.md` § Protagonist's awareness at start of next day (verbatim — extracted and injected, the only actor-visible section of any intro).
 - Mentions of channels whose descriptions say they're obvious at wakeup (existence only — not their accumulated contents).
@@ -334,6 +335,9 @@ Sources NOT permitted in the actor's prompt:
 - The master's own internal reasoning, working notes, or prior-day ledgers.
 
 The skill encodes this whitelist as a checklist the master runs through *before sending* the prompt to the Task tool: "The only sources it draws from are: [list]. Each source is on the whitelist." If the master catches itself about to leak, it rewrites.
+
+### 6.2.1 The actor-rules brief must be scenario-agnostic
+The actor-rules brief is the only piece of *framework* content (as opposed to scenario content) that enters the actor's context. Because it is sent verbatim to every actor in every scenario, **it must not contain examples, names, items, locations, motives, or any other concrete content drawn from any specific scenario** — concrete examples leak the named scenario's beats into every actor's prompt before play begins, and any actor playing the leaked scenario starts contaminated. The brief should instead lean on the actor's pre-existing tabletop-RPG priors for the action/outcome (player/GM) split and add only the framework-specific constraints: the one-iteration-per-subagent loop framing, the explicit rule against narrating outcomes, an explicit caution against pattern-matching from genre tropes, and the format constraints (prose only, no tools). The verbatim template the skill instructs the master to send lives in [`.claude/skills/game-iterate/SKILL.md`](../.claude/skills/game-iterate/SKILL.md) § B.
 
 ### 6.3 Why two layers
 Layer 6.1 (the subagent boundary) is the hard guarantee — no file reads, no parent-conversation access. Layer 6.2 (whitelist discipline) prevents the master from voluntarily *quoting* leaky content into the prompt itself. Together they make leakage require *both* a Task-tool bypass *and* a master violation, neither of which can happen silently.
@@ -585,7 +589,7 @@ When the skill decides to play a turn, it executes the Scene → Action → Outc
 
 3. **Master writes the Scene** (master → actor): the current moment as the actor would perceive it. For Turn 1, this is the wakeup scene; the master mentions obvious-at-wakeup channels by existence only (per § 3.7), NOT their accumulated contents. For Turn K>1, the Scene picks up where the prior turn's Outcome left off (or sets the next moment if time has advanced).
 
-4. **Receive the Action** (actor → master): the actor's stated action/intention/perception/dialogue. If the actor's response contains outcome narration, strip it: keep only the action portion in the Action field. The master may also include a single-sentence reminder in the next prompt: "Describe what Eli does; the world's response is mine to narrate." Persistent violations are a framing failure — the skill should refine the actor-rules brief.
+4. **Receive the Action** (actor → master): the actor's stated action/intention/perception/dialogue. If the actor's response contains outcome narration, strip it: keep only the action portion in the Action field. The master may also include a single-sentence reminder in the next prompt: "Describe what the protagonist does; the world's response is mine to narrate." Persistent violations are a framing failure — the skill should refine the actor-rules brief.
 
 5. **Adjudicate canonical truth** (master → master). Decide, based on `scenario.md` and the day's prior context, what mechanically changed this turn: any artifact created/modified/destroyed, any channel destroyed, any premature-day-end condition fired, the win condition satisfied, the day-end time reached. **Threats and mechanisms stated in `scenario.md` always win** over actor invention. This decision becomes the Ledger.
 

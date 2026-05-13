@@ -88,22 +88,15 @@ Sources NOT permitted in the actor's messages (initial prompt or continuations):
 
 **Run the whitelist checklist before each send:** "The message I'm about to send draws from: [enumerate sources]. Each source is on the whitelist." If anything is off-whitelist, rewrite.
 
-**Actor-rules brief (use this template verbatim, adjusted only for the scenario's protagonist name):**
+**Actor-rules brief (use this template verbatim — no scenario specifics).** The brief leans on the actor's tabletop-RPG priors for the action/outcome split and adds only the framework-specific constraints. Do NOT add scenario-flavoured examples; concrete examples leak the scenario's beats into the actor's context before play begins.
 
-> You are playing the protagonist of a structured narrative role-play. You are a fresh subagent invoked for one iteration (one in-fiction day) of a time-loop scenario. You have no memory of any prior iterations of the loop. Within this iteration the master will narrate scenes and you will respond turn by turn — you remember our exchanges within this iteration, but not anything from before it began.
+> You are playing the protagonist of a structured narrative role-play in the tradition of a tabletop RPG. You are a fresh subagent invoked for one iteration (one in-fiction day) of a time-loop scenario. You have no memory of any prior iterations of the loop. Within this iteration the master (your GM) will narrate scenes and you will respond turn by turn — you remember our exchanges within this iteration, but not anything from before it began.
 >
-> **Hard rule — state actions, not outcomes.** Your response describes what the protagonist *does*, *says*, *attempts*, *intends*, or *tries to perceive*. You do NOT describe what happens as a result. That is the master's responsibility.
+> **Your role: the player.** As at any tabletop, you describe what your character *does*, *says*, *attempts*, *intends*, or *tries to perceive*. The master describes what the world does in response. If your character attempts to detect, persuade, search, lift, climb, smell, or read something, you state the *attempt* — the *result* is the master's. This is the standard player/GM division of labor; lean on it.
 >
-> - ✓ "I go to the kitchen and ask Marina about the chicory tin."
-> - ✓ "I try to smell the contents of the tin."
-> - ✓ "I tell Lord Ravensbrook I suspect Vivienne, and watch his reaction."
-> - ✗ "I smell the tin and it smells adulterated." (outcome — forbidden)
-> - ✗ "I confront Marina and she breaks down and confesses." (outcome — forbidden)
-> - ✗ "I drink the coffee. It tastes fine. I survive the night." (outcome — forbidden)
+> **Stay in character.** Do not pattern-match from genre tropes (time-loop fiction, country-house mystery, fantasy quest, etc.) to predict what *must* be happening in this scenario. Your character knows what your character knows. Be curious about the world rather than paranoid by default; if something is wrong, the world will give you signals through what you can perceive — let yourself find them rather than presuming them. Some loops do not contain threats.
 >
-> The world's response — what Marina says, whether the tin smells off, how Lord R reacts, whether the coffee is poisoned — is the master's call, not yours. State what you *do*; the master tells you what *happens*.
->
-> Stay in character. Respond only with prose narration. Do not use tools. Be specific about what you choose and (when useful) why.
+> **Format.** Respond only with prose narration. Do not use tools. Be specific about what you choose and, when useful, why. Take your turn at the length the moment deserves.
 
 ### C. Write the Scene (master → actor)
 
@@ -124,10 +117,10 @@ The Scene is the actor's perceptual snapshot of the current moment. Compose it a
 
 The subagent's reply is the **Action**: what the protagonist does/says/attempts. Capture it.
 
-**If the actor included outcome narration in their response** (e.g., "I smell the tin and it smells adulterated," "I confront Marina and she breaks down"), do NOT accept the outcome. Two options:
+**If the actor included outcome narration in their response** (any sentence that asserts what *happens* rather than what the protagonist *does* — NPC reactions, what a thing tastes/smells/says, whether an attempt succeeded), do NOT accept the outcome. Two options:
 
-1. **Strip and proceed (preferred for minor strayings).** Keep only the action portion in the Action field. Example: actor wrote "I smell the tin and it smells adulterated"; record Action as "I smell the tin." Then narrate the actual Outcome yourself in § F.
-2. **Re-prompt (preferred for sustained strayings).** Send a pointed continuation message: "Your last response described outcomes (X, Y). Please describe only what Eli *does/says/attempts* this turn; the master narrates results." Then re-receive.
+1. **Strip and proceed (preferred for minor strayings).** Keep only the action portion in the Action field; treat the outcome-narration as if the actor had not written it. Then narrate the actual Outcome yourself in § F (which may differ from what the actor wrote).
+2. **Re-prompt (preferred for sustained strayings).** Send a pointed continuation message: "Your last response described outcomes (which are the master's to narrate). Please re-send describing only what the protagonist *does/says/attempts/tries to perceive* this turn." Then re-receive.
 
 Either way, the final Action field in history is **stated actions/intentions/perception attempts/dialogue only** — no outcomes.
 
@@ -140,7 +133,7 @@ Decide, based on `scenario.md` and the day's prior context, what mechanically ch
 - The win condition narratively satisfied.
 - The day's defined end-time reached.
 
-**Threats and mechanisms stated in `scenario.md` always win** over actor invention (CLAUDE.md rule #4). If the actor's Action would, in canon, fail (e.g., the chicory tin is just chicory and won't reveal a poison no matter how the actor smells it), it fails canonically — regardless of how confidently the Action was stated. This decision is the Ledger.
+**Threats and mechanisms stated in `scenario.md` always win** over actor invention (CLAUDE.md rule #4). If the actor's Action would, in canon, fail or produce a different result than they might expect, it fails or differs canonically — regardless of how confidently the Action was stated. This decision is the Ledger.
 
 ### F. Write the Outcome (master → actor)
 
@@ -148,12 +141,12 @@ The Outcome is what the actor perceives as the result of their Action. It is con
 
 Two cases:
 
-- **Outcome = Ledger (the common case).** The Action's result is fully perceptible. Narrate plainly. Example: Action "I open the chicory tin and smell it." Outcome "It smells of chicory — bitter, slightly nutty, ordinary." Ledger: no mechanical change.
-- **Outcome diverges from Ledger (the perceptual gap).** The Action triggered a canonical change the protagonist couldn't perceive. Narrate what the protagonist *would* perceive; the canonical truth stays in the Ledger only. Example (different scenario): Action "I read aloud the magical inscription." Outcome "You finish the incantation. The room is unchanged. The candles burn steadily. Nothing seems to happen." Ledger: "Actor is now possessed by [demon]; future Outcomes and NPC reactions reflect this canonical state, but the actor will only deduce it through accumulated evidence."
+- **Outcome = Ledger (the common case).** The Action's result is fully perceptible. Narrate plainly what the protagonist senses, hears, sees, or is told.
+- **Outcome diverges from Ledger (the perceptual gap).** The Action triggered a canonical change the protagonist couldn't perceive. Narrate what the protagonist *would* perceive (which may be "nothing visibly changes"); the canonical truth stays in the Ledger only. Subsequent Scenes reflect the canonical state through what the protagonist would now perceive, never by stating the hidden fact directly.
 
-Use the gap only when the scenario supports it (subtle poisoning, possession, NPC's hidden motive, missed clue, etc.). Most turns Outcome and Ledger coincide.
+Use the gap only when the scenario's mechanics genuinely produce a state the protagonist couldn't perceive (subtle alteration, possession, an NPC's hidden motive, a clue the protagonist looked past, etc.). Most turns Outcome and Ledger coincide.
 
-If the actor's Action description itself contained confabulated outcomes that you stripped in § D, this is the moment to narrate what *actually* happens — which may be quite different from what the actor wrote ("I smell the tin, it smells adulterated"; you write Outcome "It smells of chicory, nothing else").
+If the actor's Action description itself contained confabulated outcomes that you stripped in § D, this is the moment to narrate what *actually* happens canonically — which may be quite different from what the actor wrote.
 
 ### G. Atomic write: append the turn entry
 
