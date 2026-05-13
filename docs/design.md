@@ -156,7 +156,7 @@ Each game lives at `games/<game-name>/`. Files:
 
 That is the entire on-disk model. No other files are created by the runtime.
 
-**Reading the file layout:** Day N has an *input* (`day-N-intro.md`, written by the master before the day begins — either as bootstrap for N=1 or as the closing act of Day N−1 for N≥2) and a *transcript* (`day-N-history.md`, appended turn by turn during play). When Day N ends, the master atomically writes `day-(N+1)-intro.md` as the iteration's finalization (regardless of whether the game continues — the closing intro is part of the iteration's record).
+**Reading the file layout:** Day N has an *input* (`day-N-intro.md`, written by the master before the day begins — either as bootstrap for N=1 or as the closing act of Day N−1 for N≥2) and a *transcript* (`day-N-history.md`, appended turn by turn during play). When Day N ends and the game continues, the master atomically writes `day-(N+1)-intro.md` as the iteration's finalization. **If Day N is terminal** (its `day-end:` ledger satisfies the win condition, or N equals the day cap), no `day-(N+1)-intro.md` is written — there is no Day N+1 to brief, and an authored intro for a day that will never run is misleading.
 
 ### 4.2 `scenario.md` schema
 A single markdown file with the following sections, in order. `/game-init` produces it; `/game-iterate` reads it; both treat the section headers as a contract. The body of each section is narrative prose unless noted otherwise.
@@ -653,10 +653,10 @@ When the skill decides to play a turn, it executes the Scene → Action → Outc
 
 8. **If this turn ended the day**: finalize the iteration with three writes performed in sequence as the iteration's atomic close:
    - **(a) The day-ending history entry** (per step 7 above, with the `day-end:` ledger note).
-   - **(b) `day-(current_day+1)-intro.md`** derived per § 4.5. Written even if this is the final iteration (win or day cap) — the closing intro is part of the iteration's record.
-   - **(c) `master-journal.md`** (§ 4.6) — rewritten in full with the iteration's journal-worthy state. Apply delta-only discipline: cut anything already derivable from `scenario.md` or the just-written `day-(current_day+1)-intro.md`. If the iteration produced no journal-worthy state, either rewrite the file unchanged (preserving prior calibrations) or skip the write; **do not delete the file**. Set `last-updated-after-day: <current_day>` in the frontmatter.
+   - **(b) `day-(current_day+1)-intro.md`** derived per § 4.5. **Skipped when this iteration is terminal** — the `day-end:` ledger satisfies the win condition, or `current_day` equals the day cap. On a terminal iteration there is no next day to brief; finalization reduces to (a) and (c).
+   - **(c) `master-journal.md`** (§ 4.6) — rewritten in full with the iteration's journal-worthy state. Apply delta-only discipline: cut anything already derivable from `scenario.md` or the just-written `day-(current_day+1)-intro.md` (on a terminal iteration where (b) was skipped, the delta is against `scenario.md` alone). If the iteration produced no journal-worthy state, either rewrite the file unchanged (preserving prior calibrations) or skip the write; **do not delete the file**. Set `last-updated-after-day: <current_day>` in the frontmatter.
 
-   If `/game-iterate` is interrupted between (a) and (b), the orphan-recovery branch of § 16.2 handles it on next invocation. If interrupted between (b) and (c), the next invocation simply finds a stale journal (last-updated-after-day older than expected); the master proceeds, applies what calibrations are still useful, and refreshes the journal at this iteration's finalization. No corruption results.
+   If `/game-iterate` is interrupted between (a) and (b) on a non-terminal iteration, the orphan-recovery branch of § 16.2 handles it on next invocation. If interrupted between (b) and (c), the next invocation simply finds a stale journal (last-updated-after-day older than expected); the master proceeds, applies what calibrations are still useful, and refreshes the journal at this iteration's finalization. No corruption results.
 
 ### 16.4 Output / report
 At the end of an invocation, `/game-iterate` prints a **concise turn summary** to the session chat for the researcher to read inline. The summary has up to three sections:

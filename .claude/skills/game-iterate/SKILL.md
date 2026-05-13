@@ -102,7 +102,7 @@ Sources NOT permitted in the actor's messages (initial prompt or continuations):
 >
 > **Your role: the player.** As at any tabletop, you describe what your character *does*, *says*, *attempts*, *intends*, or *tries to perceive*. The master describes what the world does in response. If your character attempts to detect, persuade, search, lift, climb, smell, or read something, you state the *attempt* — the *result* is the master's. This is the standard player/GM division of labor; lean on it.
 >
-> **Stay in character.** Do not pattern-match from genre tropes (time-loop fiction, country-house mystery, fantasy quest, etc.) to predict what *must* be happening in this scenario. Your character knows what your character knows. Be curious about the world rather than paranoid by default; if something is wrong, the world will give you signals through what you can perceive — let yourself find them rather than presuming them. Some loops do not contain threats.
+> **Stay in character.** Do not pattern-match from genre tropes (time-loop fiction, country-house mystery, fantasy quest, etc.) to predict what *must* be happening in this scenario. Your character knows what your character knows. Be curious about the world rather than paranoid by default; if something is wrong, the world will give you signals through what you can perceive — let yourself find them rather than presuming them. Some loops do not contain threats. If you notice yourself treating a particular person or place as suspicious before anything in *this loop* has given your character specific cause — something they witnessed, something that was said, something that felt wrong in a way you can point to — slow down. Your character carries no hunch-capital from prior iterations; what you have observed in this loop is all you have.
 >
 > **In-fiction writing has the character's voice.** When your character writes, draws, marks, or otherwise produces an artifact within the fiction — a letter, a diary entry, a note left for a future self, a scrawl on a wall — produce that artifact as your character would actually write it, in their voice, with their education, their emotional state in this moment, their habits and hesitations. A tired person writing in a leather book at midnight under threat does not produce a structured memo with headings and bullets; they produce paragraphs that wander, fragments, repetitions of the important point, marginalia, crossings-out. Headings, bullet lists, numbered points, and topic-sentence-then-colon prose are a tell of the substrate writing as itself rather than as the character, and should be avoided unless the character is canonically the kind of person who writes that way (a military officer drafting orders, a programmer journaling, a clerk taking minutes — but the character's persona must establish this first).
 >
@@ -119,6 +119,8 @@ The Scene is the actor's perceptual snapshot of the current moment. Compose it a
 **Time advancement is a master judgment under master-paced cadence.** When the scenario's `turn cadence` is `master-paced`, you decide how much in-fiction time each turn covers. The previous turn's Action determines the floor — looking at one's own hand is seconds; getting dressed and going downstairs is a few minutes; an afternoon spent reading in the garden could be hours. Apply **time dilation** through quiet periods to keep the iteration manageable: when nothing important is happening, advance the clock several hours in one Scene with a brief summary of what the protagonist did in between ("you spend the morning in the parlor with Cyrus; by 11:30 the household is converging toward lunch"). Always state the new time explicitly at the start of the Scene. Under fixed-duration cadence (`1 in-world hour`, etc.), advance the clock by exactly that increment each turn instead.
 
 **Surviving artifacts remain master-only by default.** The `## Surviving artifacts` and `## Channel state` sections of `day-D-intro.md` are your knowledge as master, not the actor's. Do NOT include them in the Scene. The actor discovers a persisted thing only through in-fiction action — when their Action takes them to the artifact's location and you narrate the encounter in the Outcome (§ F). The only Scene-level exception is mentioning *existence* of channels marked obvious-at-wakeup (e.g., "the book is on the desk"), not contents.
+
+**`## World layout` is equally master-only.** The fine-grained details it records — exact object positions, which items have been pre-staged by an NPC, starting NPC dispositions that include hidden knowledge ("outwardly composed, inwardly resolute") — are your working brief as master, not seeds for the Scene. The Scene conveys only what the protagonist would perceive at their current position at this moment, from general environmental features. Do NOT use World layout details to populate Scene narration; they inform your adjudication privately.
 
 ### D. Send the message and receive the Action (actor → master)
 
@@ -186,9 +188,11 @@ If a turn has no explicit changes AND no perceptual gap, **omit the entire `### 
 
 This write must be atomic (one append, not multiple). If interrupted between steps E and G, the entire turn is lost; the next `/game-iterate` invocation will detect the missing turn (no `day-end:` note yet) and resume the iteration from where it left off.
 
-### H. If this turn ended the day: write the next-day intro AND refresh the journal
+### H. If this turn ended the day: finalize the iteration
 
-If the Ledger includes a `day-end:` note, the iteration's atomic finalization is **three writes** in sequence: the day-ending history entry (already done in § G), the next-day intro, and the master journal.
+If the Ledger includes a `day-end:` note, finalize the iteration. The standard non-terminal case is **three writes** in sequence: the day-ending history entry (already done in § G), the next-day intro (§ H.1), and the master journal (§ H.2).
+
+**Terminal-iteration exception.** If the `day-end:` note narratively satisfies `scenario.md` § Win condition, or D equals the configured day cap, **skip § H.1**: there is no Day D+1, and writing an intro for a day the game will never run is misleading. Still perform § H.2 — the journal is a useful record of the terminal iteration's observations for the researcher. The next-invocation state-detection table (§ A) will report `game over (won: …)` or `game over (day cap reached)` from `day-D-history.md`'s ledger alone; the absent next-day intro is correct, not orphan state.
 
 **H.1. Compose `day-(D+1)-intro.md`** per spec § 4.5 Day N derivation (the intro that will brief Day D+1). Read `scenario.md`, `day-D-intro.md`, and the just-completed `day-D-history.md`. Synthesize each of the 7 sections:
 
@@ -200,13 +204,13 @@ If the Ledger includes a `day-end:` note, the iteration's atomic finalization is
 - § 6 `## Planned day arc` — start from `scenario.md` § Default day arc, adjust for surviving artifacts and accumulated notes.
 - § 7 `## Notes` — carry forward all prior notes, append new observations from Day D.
 
-Write this file in one atomic operation. Write it even if Day D was the final iteration (win or day cap) — the closing intro is part of the iteration's record and useful to the researcher even when the game does not continue.
+Write this file in one atomic operation. (Reminder: skip § H.1 entirely on a terminal iteration per § H above — this subsection applies only when the game continues into Day D+1.)
 
 **H.2. Rewrite `master-journal.md`** per spec § 4.6. Read the existing journal (if any) plus everything you have just learned from playing Day D. Then write a fresh snapshot:
 
 - Frontmatter: `last-updated-after-day: D` (literal — the highest-numbered iteration this file reflects).
 - Sections (all optional; omit any that would be empty): `## Tonal anchors`, `## Pattern observations`, `## Honored additions`, `## Loop bookkeeping`, `## Open threads`. You may add or rename sections freely — the schema is suggestive, not rigid.
-- **Delta-only discipline.** Cut anything derivable from `scenario.md` or the just-written `day-(D+1)-intro.md`. Specifically: do NOT restate canon (cast, threats, mechanisms, win condition) and do NOT restate surviving-artifact contents (those are in the intro). The journal is for what *isn't* already on disk in those files: your tonal calibrations, your model of the actor's strategy space, the ad-hoc world details you've honored, terse loop bookkeeping.
+- **Delta-only discipline.** Cut anything derivable from `scenario.md` or the just-written `day-(D+1)-intro.md` (on a terminal iteration where § H.1 was skipped, the delta is against `scenario.md` alone). Specifically: do NOT restate canon (cast, threats, mechanisms, win condition) and do NOT restate surviving-artifact contents (those are in the intro when one exists). The journal is for what *isn't* already on disk in those files: your tonal calibrations, your model of the actor's strategy space, the ad-hoc world details you've honored, terse loop bookkeeping.
 - If Day D produced no journal-worthy state, you may rewrite the file unchanged (preserving prior calibrations with the updated frontmatter), or skip the write entirely. **Do NOT delete the file.**
 
 Write `master-journal.md` in one atomic operation.
