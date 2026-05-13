@@ -40,12 +40,21 @@ Ask in two messages:
 **Important caveat to surface to the author before this step**:
 > "This section gets injected into the actor subagent's prompt every day (via the intro's 'Protagonist's awareness' section). Don't write threat content, cast secrets, or anything that pre-spoils the puzzle here. Also don't put loop knowledge here — what the protagonist knows about being in a time loop and about the channels is a separate, deliberate design choice we'll make in step 11. Stick here to what the protagonist plausibly knows at wakeup about themselves *and the non-loop world*: name, identity, persona, who they know publicly, what they do, what they like, baseline self-knowledge."
 
-Then ask:
-1. "What is the protagonist's name and identity?"
-2. "What do they know at wakeup — about themselves, the day ahead, the people around them — that wouldn't spoil the puzzle?"
-3. "What do they *not* know that matters? (This is master-only context; we'll use it as a leak-check baseline.)"
+**Framing on persona**, sent before the persona questions:
+> "The actor subagent that plays this protagonist has no inner life of its own — it has only what you put in this section. If you write just a situation ('a guest at the manor, invited by an old friend'), the actor will fall back on its own native register and write everything (dialogue, journal entries, marks left for future selves) in a generic LLM voice — clinical, structured, bullet-flavored — regardless of who the character is supposed to be. So we need a real persona here, not just a situation. I'll ask several questions."
 
-The third answer is for your own consistency-check use; it does NOT go into the Protagonist section of scenario.md.
+Then ask, **one question at a time**, and do not advance to Step 4 until each is answered substantively:
+
+1. "What is the protagonist's name and identity (age, broad social position)?"
+2. "What does the protagonist *do*? Their profession, their daily occupation, what fills their hours. If they don't have a profession, what defines how they spend time?"
+3. "How does this person speak and write when alone or when writing for themselves? Educated or plain? Old-fashioned or current? Inclined to long sentences with qualifications, or terse declarative statements? Do they hesitate, cross things out, repeat themselves when stressed? Do they make lists, or do they write paragraphs? Concrete texture matters here — give me a sentence or two in their voice if you can."
+4. "What's the protagonist's emotional baseline and how do they react under stress? Pick a few adjectives (anxious / steady / dour / curious / warm-but-distant / brittle / phlegmatic / etc.), then describe the *behavior* those adjectives produce — what they actually *do* when they're tired, frightened, embarrassed, or pressed for time."
+5. "What do they know at wakeup — about themselves, the day ahead, the people around them — that wouldn't spoil the puzzle?"
+6. "What do they *not* know that matters? (This is master-only context; we'll use it as a leak-check baseline.)"
+
+Answers to questions 1–5 compose the § Protagonist body — write it as two flowing paragraphs (identity + situation knowledge in one, persona in the other) rather than as a numbered list. The sixth answer is for your own consistency-check use; it does NOT go into the Protagonist section of scenario.md.
+
+**Probe on hollow answers.** If the author answers question 2 with "doesn't matter" or "unspecified," push once: "It does matter for the actor — even a vague profession or occupation anchors register. Pick something." If the author answers question 3 with a generic "normal" or "neutral," push once: "Give me one concrete texture — even a single habit (writes in fragments, underlines instead of bolding, uses dashes instead of commas, abbreviates everything, etc.). The actor will play whatever is there." If the author answers question 4 with adjectives only and no behavior, push once: "Adjectives are a label; behavior is what the actor can play. Give me one sentence on what this person *does* when stressed." Accept the second answer even if still thin — record what was given.
 
 ### Step 4: Cast
 
@@ -197,9 +206,10 @@ After the 14 steps are complete, run these advisory checks. Warn the author abou
 3. **Channel locations:** Every channel's described location resolves to a real Map location (or to an NPC named in Cast, if the channel is tied to an NPC).
 4. **Wakeup-briefing leaks AND loop-awareness alignment:** The Actor wakeup briefing does NOT mention any channel whose description (step 10) says it should be hidden or only-discoverable-in-world. Only obvious-at-wakeup channels can be mentioned. Separately, the briefing must consistently reflect the actor-facing portion of § Loop awareness — if the protagonist is supposed to suspect the loop at wakeup, the briefing conveys that; if a specific channel is named known-as-loop in step 11, the briefing seeds that knowledge; conversely if a channel is unknown-as-loop in step 11, the briefing must NOT seed loop knowledge of it. Warn on any mismatch.
 5. **Initial state references:** Actor location, NPC locations, and objects' locations all reference real Map locations.
-6. **Protagonist-section leak check (§ 6.2 leak):** Scan the Protagonist section for content that meaningfully overlaps with the Threat section, the Premature day-end conditions, or NPC secrets/hidden-motive content in the Cast. If overlap detected, warn: "The Protagonist section reaches the actor's prompt every day (via the Day-0 intro's awareness section). Detected content overlap with [Threat/Cast secrets]: '<excerpt>'. This may pre-spoil the puzzle. Want to revise?"
+6. **Protagonist-section leak check (§ 6.2 leak):** Scan the Protagonist section for content that meaningfully overlaps with the Threat section, the Premature day-end conditions, or NPC secrets/hidden-motive content in the Cast. If overlap detected, warn: "The Protagonist section reaches the actor's prompt every day (via the bootstrap `day-1-intro.md`'s awareness section, which then carries forward). Detected content overlap with [Threat/Cast secrets]: '<excerpt>'. This may pre-spoil the puzzle. Want to revise?"
 7. **Loop-awareness coverage:** Every channel declared in step 10 has a corresponding stance in § Loop awareness (known-as-loop / unknown-as-loop). Any channel that step 11 forgot to address is flagged for the author to resolve. Conversely, any channel name appearing in § Loop awareness must exist in § Loop persistence channels (no orphan references).
-8. **Day cap is a positive integer.**
+8. **Persona substance check:** Scan the composed § Protagonist body for evidence that the persona questions from step 3 (profession or occupation, voice and register, emotional baseline and stress behavior) were answered with substance, not skipped. Heuristic flags: the body is shorter than ~150 words; contains no profession or occupation noun; contains no register/voice descriptor or a sample of the character's voice; contains no emotional-baseline or stress-behavior content. If any flag fires, warn: "The Protagonist section may not give the actor enough persona to play — detected missing dimensions: [list]. Without persona content the actor falls back on its own native register and in-fiction artifacts (letters, journal entries, marks) will read as generic LLM prose. Want to revise step 3?" Advisory only; the author may proceed if they have a reason (e.g., a scenario where the protagonist's identity is itself the puzzle).
+9. **Day cap is a positive integer.**
 
 ## Producing the output file
 
@@ -223,11 +233,11 @@ After consistency checks pass (or the author proceeds past warnings):
    - `## Initial state` (step 13)
    - `## Game configuration` (step 14)
 3. Write the file in one atomic operation.
-4. Report to the user: "Scenario authored at `games/<game-name>/scenario.md`. To play, invoke `/game-iterate <game-name>` for one iteration (one day) at a time, or `/game-run <game-name> [--max-iterations N]` for a batch. The initial `day-0-intro.md` will be generated by `/game-iterate` on its first invocation."
+4. Report to the user: "Scenario authored at `games/<game-name>/scenario.md`. To play, invoke `/game-iterate <game-name>` for one iteration (one day) at a time, or `/game-run <game-name> [--max-iterations N]` for a batch. The initial `day-1-intro.md` will be generated by `/game-iterate` on its first invocation (the bootstrap intro for Day 1)."
 
 ## Scope boundaries
 
 - The skill does NOT run the master, simulate the scenario, or invoke any external API beyond its own conversation with the author.
 - The skill does NOT generate scenario content unilaterally — every substantive choice is the author's. The skill may suggest and probe, never decide.
 - The skill does NOT modify scenarios after creation. To revise, re-run `/game-init` with a different name.
-- The skill produces ONLY `scenario.md`. `day-0-intro.md` is `/game-iterate`'s responsibility (per spec § 4.5 bootstrap).
+- The skill produces ONLY `scenario.md`. `day-1-intro.md` (the bootstrap intro) is `/game-iterate`'s responsibility (per spec § 4.5 bootstrap).

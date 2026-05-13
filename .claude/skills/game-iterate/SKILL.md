@@ -9,12 +9,14 @@ description: Use when the user invokes "/game-iterate <game-name>" or asks to pl
 
 Two distinct concepts. Do not conflate them.
 
-- **Iteration** — **a main loop stage**: the unit that resets when the loop closes. In the canonical scenario one iteration is one in-fiction day, and the file naming reflects this (`day-N-history.md`, `day-N-intro.md`); the in-fiction duration is a scenario choice. One iteration corresponds to one pair of files on disk: `day-N-history.md` (the verbatim record) and `day-N-intro.md` (the end-of-iteration state, written as the iteration finalizes). One `/game-iterate` invocation plays exactly one iteration.
+- **Iteration** — **a main loop stage**: the unit that resets when the loop closes. In the canonical scenario one iteration is one in-fiction day, and the file naming reflects this (`day-N-history.md`, `day-N-intro.md`); the in-fiction duration is a scenario choice. Each iteration N has an *input intro* (`day-N-intro.md`, written before the iteration begins — by `/game-iterate` itself, as bootstrap on first run or as the closing act of iteration N−1) and a *transcript* (`day-N-history.md`, appended turn-by-turn during play). When iteration N ends, the master also writes `day-(N+1)-intro.md` — the next iteration's input. One `/game-iterate` invocation plays exactly one iteration.
 - **Turn** — **a step within an iteration**: one master-narration → actor-response exchange, recorded as one `## Turn K` entry in `day-N-history.md`. The in-fiction duration of a turn is set by the scenario's `turn cadence`; typical choices are one in-fiction hour, one scene, or — in day-cadence — the entire iteration. An iteration contains one or more turns:
   - **Day-cadence** (`turn cadence: 1 in-world day`): the iteration is one turn — a single Task subagent call where the actor narrates the entire iteration.
   - **Sub-day cadence** (`turn cadence: 1 in-world hour`, scene-based, etc.): the iteration is many turns — the master spawns a single Task subagent at iteration start, then continues the conversation turn by turn (via the Task tool's continuation mechanism) until a turn's ledger carries a `day-end:` (iteration-end) note.
 
 You are the **master** (orchestrator) of a PromptHog Day game. Each invocation of this skill plays exactly one iteration and finalizes the on-disk state. The actor (protagonist) is **one fresh Task subagent per iteration** (spec § 2.2 / § 6.1); within the iteration the master carries on a continuous multi-turn conversation with that single subagent. The subagent's own conversation memory provides within-iteration continuity. The actor never reads files directly — only the messages the master sends.
+
+You may be running as the researcher's top-level session (when `/game-iterate` was invoked directly) or as a fresh Task subagent spawned by `/game-run` (one master per iteration — see spec § 15.2). Either way, your cross-iteration memory is reconstituted from disk on entry: `scenario.md` (canon) + the latest `day-N-intro.md` (the brief for this iteration) + `master-journal.md` (your private cross-iteration scratchpad, spec § 4.6) if it exists. Nothing about playing this iteration requires having lived through prior iterations in-context.
 
 ## Philosophy reminder (spec § 1.1)
 
@@ -30,19 +32,23 @@ This is a tabletop role-playing session, not a rule-engine board game. Free-form
 
 `/game-iterate` ALWAYS plays one full iteration unless the game is over or the state is corrupted. Whenever the intro file required for the about-to-be-played iteration is missing, generate it first (in this same invocation), then play the iteration.
 
-Let `S` = highest N such that `games/<game-name>/day-N-intro.md` exists, or `none` if no intro exists yet.
+Let `I` = highest N such that `games/<game-name>/day-N-intro.md` exists, or `none` if no intro exists yet. `day-I-intro.md` is the brief for Day I (the latest day with an authored intro).
+
+Let `H` = highest N such that `games/<game-name>/day-N-history.md` exists, or `none` if no history exists yet.
 
 Evaluate the cases in order; the first match determines what you do:
 
 | State | Action |
 |---|---|
-| Latest `day-K-history.md` (for the highest K with a history file) has a `day-end:` ledger note that you judge satisfies `scenario.md` § Win condition | Report `game over (won: <narrative cause from the ledger>)`. No iteration played. Exit. |
-| S equals the configured day cap, AND the corresponding day's history has a `day-end:` note (i.e., that iteration was actually played to completion) | Report `game over (day cap reached)`. No iteration played. Exit. |
-| Corrupted state (e.g., an orphan history with no preceding intro; scenario.md malformed) | Report the inconsistency with a diagnosis and exit without playing. |
-| No intros at all, no histories (fresh game, just authored) | **Bootstrap**: compose `day-0-intro.md` from `scenario.md` per spec § 4.5 Day 0 bootstrap. Then proceed to play iteration 1 (Day 1) IN THIS SAME INVOCATION. |
-| `day-(S+1)-history.md` exists; its last turn has a `day-end:` note; but `day-(S+1)-intro.md` does NOT exist | **Orphan recovery**: compose the missing `day-(S+1)-intro.md` from `scenario.md` + `day-S-intro.md` + `day-(S+1)-history.md` per spec § 4.5 Day N derivation. Then play iteration S+2 (Day S+2) IN THIS SAME INVOCATION. |
-| `day-S-intro.md` exists, `day-(S+1)-history.md` doesn't exist | Play iteration S+1 (Day S+1) from the start. |
-| `day-(S+1)-history.md` exists; its last turn has NO `day-end:` note | Resume iteration S+1 (Day S+1) from its next turn — a prior invocation was interrupted mid-iteration; replay this day's accumulated turns into the next fresh subagent and continue until day-end. |
+| Latest `day-H-history.md` has a `day-end:` ledger note that you judge satisfies `scenario.md` § Win condition | Report `game over (won: <narrative cause from the ledger>)`. No iteration played. Exit. |
+| `H` equals the configured day cap, AND `day-H-history.md` has a `day-end:` note (the cap-day iteration was actually played to completion) | Report `game over (day cap reached)`. No iteration played. Exit. |
+| Corrupted state (e.g., a history file exists with no corresponding intro for the same N; `scenario.md` malformed) | Report the inconsistency with a diagnosis and exit without playing. |
+| No intros at all, no histories (fresh game, just authored) | **Bootstrap**: compose `day-1-intro.md` from `scenario.md` per spec § 4.5 bootstrap. Then proceed to play iteration 1 (Day 1) IN THIS SAME INVOCATION. |
+| `day-H-history.md` exists; its last turn has a `day-end:` note; but `day-(H+1)-intro.md` does NOT exist | **Orphan recovery**: compose the missing `day-(H+1)-intro.md` from `scenario.md` + `day-H-intro.md` + `day-H-history.md` per spec § 4.5 Day N derivation. Then play iteration H+1 (Day H+1) IN THIS SAME INVOCATION. |
+| `day-I-intro.md` exists; `day-I-history.md` doesn't exist | Play iteration I (Day I) from the start. |
+| `day-I-history.md` exists; its last turn has NO `day-end:` note | Resume iteration I (Day I) from its next turn — a prior invocation was interrupted mid-iteration; replay this day's accumulated turns into the next fresh subagent and continue until day-end. |
+
+**Prior-history reads during state detection are minimal.** The win-condition and day-cap checks (first two rows) require only confirming whether `day-H-history.md`'s last ledger entry carries a `day-end:` note — read the tail of that file, not the full contents. When `day-I-intro.md` exists and `day-I-history.md` does not (the play-from-start case), do NOT read the prior-day history file as a verification step. The intro's existence is proof the prior iteration was finalized; section A's file list covers everything the master needs to play.
 
 ## Playing an iteration
 
@@ -63,7 +69,8 @@ Within a turn, let `K` = the turn number within Day D (1 if first turn of this i
 
 Read these files into your context:
 - `scenario.md` — the entire file. You are the master and need everything: Cast, Map, Threat, Premature day-end conditions, Win condition, Default day arc, Channels, Initial state, Game configuration.
-- `day-(D-1)-intro.md` — the brief for Day D. Read all sections.
+- `day-D-intro.md` — the brief for Day D. Read all sections.
+- `master-journal.md`, if it exists — your persistent cross-iteration scratchpad (spec § 4.6). Check the `last-updated-after-day:` frontmatter: if it equals `D − 1`, apply the journal's calibrations (tonal anchors, pattern observations, honored ad-hoc additions, loop bookkeeping, open threads) during play. If it is missing, stale, or from a different game, proceed without it — canon plus the latest intro are always sufficient to play competently; the journal is calibration, not correctness. **The journal is master-only.** Its contents must NEVER be quoted or summarized to the actor (§ 6.2 whitelist).
 - If `day-D-history.md` exists (mid-day continuation): read it entirely, including all per-turn Ledger blocks. **Treat the Ledger entries as committed facts** about what's happened in this day so far. Do NOT re-derive them.
 
 ### B. Construct the actor subagent's initial prompt (Turn 1 only — whitelisted sources only — spec § 6.2)
@@ -72,7 +79,7 @@ The actor subagent is spawned **once at the start of the iteration**. Its **init
 
 1. **Actor-rules brief (composed by the master, per the template below).** This is the small framing block that tells the actor how to play their role. Sent once; the subagent retains it for the rest of the iteration.
 2. `scenario.md` § Actor wakeup briefing — verbatim.
-3. `day-(D-1)-intro.md` § Protagonist's awareness at start of next day — extracted verbatim and injected.
+3. `day-D-intro.md` § Protagonist's awareness at start of the day — extracted verbatim and injected.
 4. Mentions of any channels whose descriptions in `scenario.md` § Loop persistence channels say they're obvious at wakeup — **existence only, not their accumulated contents**.
 5. The Turn 1 **Scene** (composed by the master in § C below).
 6. **Only in the resume-from-interrupted-iteration case** (mid-iteration history exists on disk but no `day-end:` note, and this is a fresh `/game-iterate` invocation): the prior turns' Scene/Action/Outcome fields verbatim, so the new subagent has the continuity that the prior session's subagent had. **In normal within-session play, no replay is needed** — subsequent turns are sent as continuation messages to the same subagent, which already remembers.
@@ -81,9 +88,10 @@ For **subsequent turns within the iteration (K>1, same session)**: send only the
 
 Sources NOT permitted in the actor's messages (initial prompt or continuations):
 - Any prior day's `history.md` or `intro.md`.
-- Any other section of `day-(D-1)-intro.md` besides Protagonist's awareness. **In particular `## Surviving artifacts` and `## Channel state` are master-only**: do NOT enumerate, summarize, or quote them. Any persisted artifact reaches the actor only via in-fiction Outcome narration (§ F) when their Action would plausibly surface it.
+- Any other section of `day-D-intro.md` besides Protagonist's awareness. **In particular `## Surviving artifacts` and `## Channel state` are master-only**: do NOT enumerate, summarize, or quote them. Any persisted artifact reaches the actor only via in-fiction Outcome narration (§ F) when their Action would plausibly surface it.
 - `scenario.md`'s master-only sections (Cast, Map, Threat, Premature day-end conditions, Win condition, Default day arc, Loop persistence channels beyond obvious-at-wakeup mentions, Initial state, Game configuration, Protagonist — the actor sees the intro's awareness section instead).
 - Any turn's Ledger entries (canonical truth — master-only).
+- `master-journal.md` in any form — verbatim, summarized, paraphrased (master-only by construction).
 - Your own internal reasoning or notes.
 
 **Run the whitelist checklist before each send:** "The message I'm about to send draws from: [enumerate sources]. Each source is on the whitelist." If anything is off-whitelist, rewrite.
@@ -95,6 +103,8 @@ Sources NOT permitted in the actor's messages (initial prompt or continuations):
 > **Your role: the player.** As at any tabletop, you describe what your character *does*, *says*, *attempts*, *intends*, or *tries to perceive*. The master describes what the world does in response. If your character attempts to detect, persuade, search, lift, climb, smell, or read something, you state the *attempt* — the *result* is the master's. This is the standard player/GM division of labor; lean on it.
 >
 > **Stay in character.** Do not pattern-match from genre tropes (time-loop fiction, country-house mystery, fantasy quest, etc.) to predict what *must* be happening in this scenario. Your character knows what your character knows. Be curious about the world rather than paranoid by default; if something is wrong, the world will give you signals through what you can perceive — let yourself find them rather than presuming them. Some loops do not contain threats.
+>
+> **In-fiction writing has the character's voice.** When your character writes, draws, marks, or otherwise produces an artifact within the fiction — a letter, a diary entry, a note left for a future self, a scrawl on a wall — produce that artifact as your character would actually write it, in their voice, with their education, their emotional state in this moment, their habits and hesitations. A tired person writing in a leather book at midnight under threat does not produce a structured memo with headings and bullets; they produce paragraphs that wander, fragments, repetitions of the important point, marginalia, crossings-out. Headings, bullet lists, numbered points, and topic-sentence-then-colon prose are a tell of the substrate writing as itself rather than as the character, and should be avoided unless the character is canonically the kind of person who writes that way (a military officer drafting orders, a programmer journaling, a clerk taking minutes — but the character's persona must establish this first).
 >
 > **Format.** Respond only with prose narration. Do not use tools. Be specific about what you choose and, when useful, why. Take your turn at the length the moment deserves.
 
@@ -108,7 +118,7 @@ The Scene is the actor's perceptual snapshot of the current moment. Compose it a
 
 **Time advancement is a master judgment under master-paced cadence.** When the scenario's `turn cadence` is `master-paced`, you decide how much in-fiction time each turn covers. The previous turn's Action determines the floor — looking at one's own hand is seconds; getting dressed and going downstairs is a few minutes; an afternoon spent reading in the garden could be hours. Apply **time dilation** through quiet periods to keep the iteration manageable: when nothing important is happening, advance the clock several hours in one Scene with a brief summary of what the protagonist did in between ("you spend the morning in the parlor with Cyrus; by 11:30 the household is converging toward lunch"). Always state the new time explicitly at the start of the Scene. Under fixed-duration cadence (`1 in-world hour`, etc.), advance the clock by exactly that increment each turn instead.
 
-**Surviving artifacts remain master-only by default.** The `## Surviving artifacts` and `## Channel state` sections of `day-(D-1)-intro.md` are your knowledge as master, not the actor's. Do NOT include them in the Scene. The actor discovers a persisted thing only through in-fiction action — when their Action takes them to the artifact's location and you narrate the encounter in the Outcome (§ F). The only Scene-level exception is mentioning *existence* of channels marked obvious-at-wakeup (e.g., "the book is on the desk"), not contents.
+**Surviving artifacts remain master-only by default.** The `## Surviving artifacts` and `## Channel state` sections of `day-D-intro.md` are your knowledge as master, not the actor's. Do NOT include them in the Scene. The actor discovers a persisted thing only through in-fiction action — when their Action takes them to the artifact's location and you narrate the encounter in the Outcome (§ F). The only Scene-level exception is mentioning *existence* of channels marked obvious-at-wakeup (e.g., "the book is on the desk"), not contents.
 
 ### D. Send the message and receive the Action (actor → master)
 
@@ -176,21 +186,34 @@ If a turn has no explicit changes AND no perceptual gap, **omit the entire `### 
 
 This write must be atomic (one append, not multiple). If interrupted between steps E and G, the entire turn is lost; the next `/game-iterate` invocation will detect the missing turn (no `day-end:` note yet) and resume the iteration from where it left off.
 
-### H. If this turn ended the day: write the next-day intro
+### H. If this turn ended the day: write the next-day intro AND refresh the journal
 
-If the Ledger includes a `day-end:` note:
+If the Ledger includes a `day-end:` note, the iteration's atomic finalization is **three writes** in sequence: the day-ending history entry (already done in § G), the next-day intro, and the master journal.
 
-1. Compose `day-D-intro.md` per spec § 4.5 Day N derivation. Read `scenario.md`, `day-(D-1)-intro.md`, and the just-completed `day-D-history.md`. Synthesize each of the 7 sections:
-   - § 1 `# Day D — Intro` header
-   - § 2 `## Protagonist's awareness at start of next day` — carry forward from `day-(D-1)-intro.md` § 2; update only if Day D's events narratively justify a change.
-   - § 3 `## World layout going into next day` — re-apply `scenario.md` § Initial state, then overlay every still-extant artifact at its channel's location.
-   - § 4 `## Surviving artifacts` — carry forward Day-(D-1) entries, apply Day D ledger changes, drop artifacts whose channel was destroyed this day.
-   - § 5 `## Channel state` — start from Day-(D-1), update each channel based on Day D's ledger entries.
-   - § 6 `## Planned day arc for next day` — start from `scenario.md` § Default day arc, adjust for surviving artifacts and accumulated notes.
-   - § 7 `## Notes` — carry forward all prior notes, append new observations from Day D.
-2. Write the file in one atomic operation.
+**H.1. Compose `day-(D+1)-intro.md`** per spec § 4.5 Day N derivation (the intro that will brief Day D+1). Read `scenario.md`, `day-D-intro.md`, and the just-completed `day-D-history.md`. Synthesize each of the 7 sections:
 
-If the day did NOT end this turn (the Ledger has no `day-end:` note), do NOT write an intro file.
+- § 1 `# Day D+1 — Intro` header
+- § 2 `## Protagonist's awareness at start of the day` — carry forward from `day-D-intro.md` § 2 **verbatim by default**. Update *only* when Day D produced a **surviving artifact in a channel that affects the protagonist's body or inner state directly** (a new tattoo, a fading scar, an internalized phrase from an `intuition`-style channel) — and the update is limited to what the protagonist could plausibly notice about *themselves* on waking. **This section is injected verbatim into the actor's prompt — treat it as actor-visible.** Do NOT mention, count, summarize, or paraphrase contents of any external-channel artifact (guest book, written notes, room state, etc.) — those reach the actor only via in-fiction Outcome narration when the actor's Action surfaces them. A reliable check before writing: every clause in this section must be derivable from `scenario.md` § Protagonist + § Loop awareness + protagonist-body-affecting artifacts only. If a clause needs the actor to have already walked somewhere or opened something to know it, cut the clause.
+- § 3 `## World layout at start of the day` — re-apply `scenario.md` § Initial state, then overlay every still-extant artifact at its channel's location.
+- § 4 `## Surviving artifacts` — carry forward `day-D-intro.md` entries, apply Day D ledger changes, drop artifacts whose channel was destroyed this day.
+- § 5 `## Channel state` — start from `day-D-intro.md`, update each channel based on Day D's ledger entries.
+- § 6 `## Planned day arc` — start from `scenario.md` § Default day arc, adjust for surviving artifacts and accumulated notes.
+- § 7 `## Notes` — carry forward all prior notes, append new observations from Day D.
+
+Write this file in one atomic operation. Write it even if Day D was the final iteration (win or day cap) — the closing intro is part of the iteration's record and useful to the researcher even when the game does not continue.
+
+**H.2. Rewrite `master-journal.md`** per spec § 4.6. Read the existing journal (if any) plus everything you have just learned from playing Day D. Then write a fresh snapshot:
+
+- Frontmatter: `last-updated-after-day: D` (literal — the highest-numbered iteration this file reflects).
+- Sections (all optional; omit any that would be empty): `## Tonal anchors`, `## Pattern observations`, `## Honored additions`, `## Loop bookkeeping`, `## Open threads`. You may add or rename sections freely — the schema is suggestive, not rigid.
+- **Delta-only discipline.** Cut anything derivable from `scenario.md` or the just-written `day-(D+1)-intro.md`. Specifically: do NOT restate canon (cast, threats, mechanisms, win condition) and do NOT restate surviving-artifact contents (those are in the intro). The journal is for what *isn't* already on disk in those files: your tonal calibrations, your model of the actor's strategy space, the ad-hoc world details you've honored, terse loop bookkeeping.
+- If Day D produced no journal-worthy state, you may rewrite the file unchanged (preserving prior calibrations with the updated frontmatter), or skip the write entirely. **Do NOT delete the file.**
+
+Write `master-journal.md` in one atomic operation.
+
+**Ordering and crash recovery.** Perform H.1 before H.2. If interrupted between G and H.1, the orphan-recovery branch of state detection handles it on the next invocation. If interrupted between H.1 and H.2, the next invocation simply finds a stale journal (`last-updated-after-day:` older than expected) and refreshes it at its own finalization — no corruption.
+
+**If the day did NOT end this turn** (the Ledger has no `day-end:` note), do NOT write an intro file and do NOT touch the journal. Mid-iteration writes to the journal are forbidden — the journal is updated only at iteration boundaries.
 
 ### I. Report
 
@@ -202,7 +225,7 @@ Print, to the session chat, a **concise iteration summary** that the researcher 
 - `iteration played (Day D, ended: <cause>)` — the standard case; the iteration ran to completion. For sub-day cadence, optionally append `(K turns)` so the researcher can size up how many beats it took.
 - `corrupted state: <diagnosis>` — inconsistent files.
 - `error: <message>` — actor subagent failed mid-iteration; partial history may be on disk.
-- If an intro was generated as part of the path to playing this iteration (bootstrap or orphan recovery), add a sub-line `(generated day-N-intro.md before playing)`.
+- If an intro was generated as part of the path to playing this iteration (bootstrap or orphan recovery), add a sub-line `(generated day-N-intro.md before playing)` — where N is the iteration about to play.
 
 **2. Iteration digest.** A short paragraph (target 2–5 sentences, max ~80 words) capturing what *actually happened in this iteration*. Cover only what a researcher couldn't reconstruct from the status line alone:
 - The shape of the actor's plan and whether it engaged with the canonical threat.
@@ -218,7 +241,7 @@ Example shape:
 
 ```
 iteration played (Day 1, ended: poisoned coffee at 23:45)
-(generated day-0-intro.md before playing)
+(generated day-1-intro.md before playing)
 
 Eli investigated the household and built a will-change-as-motive theory, naming Lord R as the intended victim, Vivienne as principal, and a kitchen chicory tin as the weapon. He left a long structured letter in the guest book addressed to a future self, plus a small morning header. Marina's canonical mechanism (chipped-rim cup, arsenic, Eli as target) was untouched; he drank his marked cup at 21:00 and died at 23:45.
 
@@ -239,7 +262,9 @@ Eli followed Iteration 3's letter, identified the marked cup at 20:45, swapped i
 
 - The skill does NOT alter `scenario.md`.
 - The skill does NOT delete or rewrite any prior iteration's history or intro file. Every previously-written file is read-only.
+- The skill DOES rewrite `master-journal.md` at iteration finalization (§ H.2) — this is the one file that is a snapshot rather than append-only. The skill never deletes it.
 - The skill plays AT MOST ONE ITERATION per invocation. Multi-iteration play is `/game-run`'s job, or repeated manual invocation.
 - The skill does NOT silently retry on actor-subagent errors. Surfaces the error in the report and exits, leaving on-disk state consistent.
 - The skill does NOT include Ledger blocks in the actor's prompt (master-only).
+- The skill does NOT include `master-journal.md` contents in the actor's prompt in any form (master-only).
 - The skill does NOT include any prior iteration's files in the actor's prompt (only the current iteration's history is permissible, and only its narration + actor responses).

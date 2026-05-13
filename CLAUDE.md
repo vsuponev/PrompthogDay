@@ -14,31 +14,46 @@ There is nothing to build, lint, or run as a command. Validation is *scenario-ba
 
 ## Architecture in one diagram (conceptual)
 
+Three tiers. Each Task hop is also a fresh-context hop — that's how a Sonnet-class model can play games arbitrarily long.
+
 ```
 researcher (human)
    │
    │ /game-init <name>             → games/<name>/scenario.md
-   │ /game-iterate <name>          → reads scenario.md + day-(N-1)-intro.md
-   │                                 spawns Task subagent(s) for Day N
-   │                                 appends day-N-history.md
-   │                                 writes day-N-intro.md when day ends
+   │ /game-iterate <name>          → invoked DIRECTLY: the current session is the master.
    │ /game-run <name> [--max-iterations N]
-   │   loops /game-iterate until win, day cap, or N iterations
+   │   loops, spawning one Task subagent per iteration
    ▼
-master session (Claude Code session in which a skill runs)
-   │   narrates scenes, voices NPCs, adjudicates ledger,
-   │   composes intros — all from scenario.md descriptions
+shepherd session  (only present under /game-run)
+   │   Holds the iteration counter and the per-iteration digests it has been
+   │   returned. Does NOT play iterations. Does NOT read game files. Does NOT
+   │   accumulate per-iteration master state across iterations.
    │
-   │ Task tool (one subagent per iteration; multi-turn conversation within — § 6.1 isolation)
+   │ Task tool — one fresh subagent per iteration (spec § 15.2)
    ▼
-actor subagent (the protagonist; cannot read files; sees only
-the prompt the master constructs from a strict whitelist — § 6.2)
+master  (per-iteration orchestrator; fresh context per iteration when under
+         /game-run; the session itself when /game-iterate is invoked directly)
+   │   On entry, reads from disk:
+   │     - scenario.md                  (canon, immutable)
+   │     - latest day-N-intro.md        (this iteration's brief)
+   │     - master-journal.md            (cross-iteration scratchpad, § 4.6)
+   │   Plays one iteration: narrates scenes, voices NPCs, adjudicates the
+   │   ledger, writes day-N-history.md as it goes.
+   │   At iteration end, atomically writes day-(N+1)-intro.md AND refreshes
+   │   master-journal.md (snapshot, not log).
+   │
+   │ Task tool — one subagent per iteration; multi-turn conversation within (§ 6.1)
+   ▼
+actor subagent  (the protagonist; cannot read files; sees only the prompt the
+                 master constructs from a strict whitelist — § 6.2)
 ```
+
+**Why three tiers.** Cross-iteration master memory used to live in the long-lived session running `/game-run` — fine for Opus 1M, but blows past 200k for a Sonnet-class master across many iterations. Externalizing that memory into `master-journal.md` lets every iteration start the master cold from disk, so the per-iteration context is bounded by one iteration's worth of turns (well within 200k). The shepherd never accumulates iteration state in-context; it only holds digests.
 
 ## Two terms that must not be conflated
 
-- **Iteration** = **a main loop stage** (e.g., one in-fiction day) — the unit that resets when the loop closes. Bounded by one `day-N-history.md` + `day-N-intro.md` pair. One `/game-iterate` invocation plays exactly one iteration.
-- **Turn** = **a step within an iteration** (e.g., one in-fiction hour) — one master/actor exchange, recorded as one `## Turn K` entry in the history file. Day-cadence scenarios (the default) have one turn per iteration; sub-day cadence scenarios have many.
+- **Iteration** = **a main loop stage** (e.g., one in-fiction day) — the unit that resets when the loop closes. Iteration N has an *input* (`day-N-intro.md`, the brief) and a *transcript* (`day-N-history.md`); at iteration's end the master writes `day-(N+1)-intro.md` as the closing act. One `/game-iterate` invocation plays exactly one iteration.
+- **Turn** = **a step within an iteration** (e.g., one in-fiction hour) — one master/actor exchange, recorded as one `## Turn K` entry in the history file. Day-cadence scenarios (deprecated) have one turn per iteration; sub-day cadence scenarios have many.
 
 If a contributor or user uses "turn" loosely to mean "iteration," correct the usage before acting on it — confusing the two will produce wrong file structures.
 
@@ -48,24 +63,29 @@ If a contributor or user uses "turn" loosely to mean "iteration," correct the us
 
 2. **Scene → Action → Outcome → Ledger turn protocol (`docs/design.md` § 3.1, skill § C–G).** A turn is a TTRPG-style action/outcome split. The actor states **what the protagonist does, says, attempts, or perceives** — never the result. The master narrates **what happens** as the actor would perceive it (the Outcome), and separately records the **canonical truth** (the Ledger). Outcome and Ledger usually coincide; they are allowed to diverge when the scenario supports a perceptual gap (subtle poisoning, possession, an NPC's hidden lie, a missed clue). The actor never sees the Ledger. **Day-cadence (`turn cadence: 1 in-world day`) is DEPRECATED** because it structurally forces the actor to narrate outcomes — there's no master beat between actions. New scenarios must use sub-day cadence (default `1 in-world hour`, or scene-based). Legacy day-cadence scenarios still run but produce degraded data.
 
-3. **Files are append-only / immutable in spirit.** `day-N-intro.md` once written is immutable. `day-N-history.md` is append-only (one full turn entry per append). `scenario.md` is never modified by `/game-iterate` or `/game-run`. To revise a scenario, author a new one with a different name.
+3. **Files are append-only / immutable in spirit — with one exception.** `day-N-intro.md` once written is immutable. `day-N-history.md` is append-only (one full turn entry per append). `scenario.md` is never modified by `/game-iterate` or `/game-run`. To revise a scenario, author a new one with a different name. **The one exception is `master-journal.md`** (`docs/design.md` § 4.6) — it is a *snapshot* rewritten in full at each iteration's finalization, not a log. The skill never deletes it.
 
-4. **The master adjudicates narrative judgment, grounded in canon.** The actor will often invent scenario details (new NPCs, motives, room layouts) that aren't in `scenario.md`. The master honors creative additions only when they don't contradict the canonical scenario; threats, mechanisms, and motives stated in `scenario.md` always win. Under the action/outcome protocol (rule #2), this means: if the actor's stated Action would, in canon, fail or produce a different result than they might expect, the Outcome the master narrates reflects canonical reality (or a perceptual gap consistent with it), and the Ledger records canonical truth. The actor never gets to declare their own outcome.
+4. **The master adjudicates narrative judgment, grounded in canon.** The actor will often invent scenario details (new NPCs, motives, room layouts) that aren't in `scenario.md`. The master honors creative additions only when they don't contradict the canonical scenario; threats, mechanisms, and motives stated in `scenario.md` always win. Under the action/outcome protocol (rule #2), this means: if the actor's stated Action would, in canon, fail or produce a different result than they might expect, the Outcome the master narrates reflects canonical reality (or a perceptual gap consistent with it), and the Ledger records canonical truth. The actor never gets to declare their own outcome. Ad-hoc additions the master *does* honor (NPCs the actor invented, room details, world facts) should be captured in `master-journal.md` § Honored additions so a fresh master in the next iteration keeps them consistent.
+
+5. **Cross-iteration master state lives on disk, not in session context.** Under `/game-run`, each iteration's master is a fresh Task subagent (`docs/design.md` § 15.2). It rebuilds from `scenario.md` + the latest `day-N-intro.md` + `master-journal.md`. The shepherd session running `/game-run` must NOT accumulate per-iteration narrative state in-context, MUST NOT read game files itself, and MUST NOT play iterations directly — its sole job is the loop, the counter, and the final researcher-facing report. If you find yourself "remembering" what happened in iteration N while running iteration N+1 inside the shepherd, the architecture has been broken; fix it by routing through the journal.
 
 ## File layout per game
 
 ```
 games/<name>/
 ├── scenario.md          # static, written by /game-init
-├── day-0-intro.md     # bootstrap initial state, written by first /game-iterate
+├── day-1-intro.md       # bootstrap brief FOR Day 1, written by first /game-iterate
 ├── day-1-history.md     # appended by /game-iterate as Day 1 plays
-├── day-1-intro.md     # written by /game-iterate when Day 1 ends
+├── day-2-intro.md       # brief FOR Day 2, written by /game-iterate at end of Day 1
 ├── day-2-history.md
-├── day-2-intro.md
-└── ...
+├── day-3-intro.md
+├── ...
+└── master-journal.md    # master's cross-iteration scratchpad (§ 4.6); rewritten at each iteration's finalization. Optional — absent until first finalize. Master-only; never reaches the actor.
 ```
 
-State detection in `/game-iterate` keys off which of these files exist and whether the latest history's last turn carries a `day-end:` ledger note. Orphan recovery (history with `day-end:` but no matching intro) is a real state the skill handles in the same invocation that plays the next iteration — see the state-detection table in `.claude/skills/game-iterate/SKILL.md`.
+The intro is named after the day it introduces (`day-N-intro.md` is the brief used to run Day N). When Day N ends, the master atomically writes three things: the final turn entry to `day-N-history.md`, the next iteration's brief `day-(N+1)-intro.md`, AND a refreshed `master-journal.md` snapshot.
+
+State detection in `/game-iterate` keys off which of these files exist and whether the latest history's last turn carries a `day-end:` ledger note. Orphan recovery (history with `day-end:` but the next-day intro missing) is a real state the skill handles in the same invocation that plays the next iteration — see the state-detection table in `.claude/skills/game-iterate/SKILL.md`.
 
 ## Editing the skills
 

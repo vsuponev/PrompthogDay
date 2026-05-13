@@ -25,7 +25,7 @@ This rule applies throughout. Subsequent sections do not repeat it.
 ### 2.1 The master (orchestrator)
 The Claude Code session in which `/game-iterate` is invoked (directly or via the `/game-run` wrapper). The user's running Claude Code session *is* the master while the skill is active. One entity, multiple hats — narrator of scenes, voice of every NPC, arbiter of consequences, scribe of the day's record, composer of the next day's intro. There is no separate "judge"; every decision (which channel an action affects, whether a premature-end condition has fired, how an NPC reacts) is the master's narrative judgment, committed in the same breath as the narration.
 
-The master's memory does NOT need to span invocations — its memory is reconstituted from `scenario.md` plus the latest `day-N-intro.md` plus (for a day in progress) the partial `day-N-history.md` at the start of every invocation.
+The master's memory does NOT need to span invocations — its memory is reconstituted from `scenario.md` plus the latest `day-N-intro.md` plus (for a day in progress) the partial `day-N-history.md` plus an optional `master-journal.md` (§ 4.6 — the master's persistent cross-iteration scratchpad) at the start of every invocation. This decoupling is what lets the master be a fresh Task subagent per iteration (§ 7, § 15.2): nothing about playing iteration N requires having lived through iterations 1..N−1 in-context.
 
 ### 2.2 Actor (per day)
 A **fresh subagent** spawned by the master via the Task tool, with empty context, exactly once per day. Receives only:
@@ -130,7 +130,7 @@ Example (illustrative; scenarios will have their own channels):
 >
 > Master: narrates the inscription being accepted; ledger records `new artifact in <channel-name>: <verbatim text of the warning>`.
 
-Artifacts placed, modified, or destroyed in Day N are captured in `day-N-history.md`'s per-turn ledger entries, and propagated into `day-N-intro.md`'s Surviving artifacts section when the master composes the end-of-Day-N intro (which serves as Day N+1's brief).
+Artifacts placed, modified, or destroyed in Day N are captured in `day-N-history.md`'s per-turn ledger entries, and propagated into `day-(N+1)-intro.md`'s Surviving artifacts section when the master composes the end-of-Day-N intro (which becomes Day N+1's brief).
 
 ### 3.6 Channel destruction and reversibility
 If an actor's action destroys a channel, the master records this in the turn's ledger. **Once a channel is destroyed, its artifacts are gone from the narrative** — subsequent intros simply do not include those entries. They remain in prior intros and in `day-N-history.md` for the researcher to read, but they no longer figure in the world the actor wakes into.
@@ -138,7 +138,7 @@ If an actor's action destroys a channel, the master records this in the turn's l
 Whether destruction is permanent is the master's judgment based on the channel's description and the scenario's premise. The master is aware of the original premise and may, when the narrative demands it, allow a channel to remanifest (e.g., a new guest book is brought to the foyer in a later day because the scenario implies the household always has one). Such remanifestation is the master's narrative choice, recorded in the relevant turn's ledger.
 
 ### 3.7 Artifact discovery
-At the start of Day N, the effective starting world includes every still-extant artifact from `day-(N-1)-intro.md`. Artifacts are *discovered* only if the actor interacts with their location. The master does not volunteer their existence unless the channel's description says they're obvious at wakeup (in which case the master mentions the channel's existence — not necessarily its contents — when narrating hour 0).
+At the start of Day N, the effective starting world includes every still-extant artifact listed in `day-N-intro.md` § Surviving artifacts (which was computed at the end of Day N−1, or is empty if Day N is the bootstrap iteration). Artifacts are *discovered* only if the actor interacts with their location. The master does not volunteer their existence unless the channel's description says they're obvious at wakeup (in which case the master mentions the channel's existence — not necessarily its contents — when narrating hour 0).
 
 **Surviving artifacts and channel state are master-only knowledge.** The intro's `## Surviving artifacts` and `## Channel state` sections never reach the actor as briefing material. Revelation of any persisted artifact is the master's per-artifact judgment, narrated as in-fiction discovery when the actor's action would plausibly surface it. The narrow day-cadence pre-embed rule (§ 16.3 step 2) is an application of this principle, scoped to channels that are both obvious at wakeup AND known by the protagonist as loop-persistence mechanisms — not a general license to dump the list.
 
@@ -150,12 +150,13 @@ All state lives in markdown files under one folder per game. There is no JSON, n
 Each game lives at `games/<game-name>/`. Files:
 
 - **`scenario.md`** (static, written by `/game-init`) — the master's complete brief for this game. Conforms to the schema in § 4.2 below. This is `/game-init`'s only output.
-- **`day-<N>-intro.md`** (all written by `/game-iterate`) — the state at the **end** of Day N. By convention, **Day 0 represents the pre-game initial state**: `day-0-intro.md` is generated by `/game-iterate` on its first invocation (from `scenario.md` alone) and serves as the brief going into Day 1. `day-N-intro.md` for N≥1 is written by `/game-iterate` when Day N ends (from `scenario.md` + `day-(N-1)-intro.md` + `day-N-history.md`) and serves as the brief going into Day N+1. Once written, intro files are *immutable*. § 4.3 specifies the schema.
+- **`day-<N>-intro.md`** (all written by `/game-iterate`, N≥1) — the brief **for** Day N. Named after the day it introduces. `day-1-intro.md` is the bootstrap, generated by `/game-iterate` on its first invocation from `scenario.md` alone. `day-N-intro.md` for N≥2 is written by `/game-iterate` at the end of Day N−1 (from `scenario.md` + `day-(N-1)-intro.md` + `day-(N-1)-history.md`) as that iteration's atomic finalization. Once written, intro files are *immutable*. § 4.3 specifies the schema.
 - **`day-<N>-history.md`** (one per started day, N≥1, appended turn-by-turn by `/game-iterate`) — the full record of master↔actor exchanges for Day N: each turn is the master's narration, the actor's response, and the master's ledger of mechanical changes. The final turn's ledger contains the day-end note. § 4.4 specifies the format.
+- **`master-journal.md`** (optional, rewritten by `/game-iterate` at iteration finalization) — the master's persistent cross-iteration scratchpad: tonal anchors, pattern observations, honored ad-hoc additions, and other notes the master needs to keep consistent across iterations. Absent until the first iteration finalizes. Rewritten (not appended) at the end of each iteration that produces journal-worthy state. Master-only — never quoted to the actor. § 4.6 specifies the schema.
 
 That is the entire on-disk model. No other files are created by the runtime.
 
-**Reading the file layout:** the brief for Day N (N≥1) is `day-(N-1)-intro.md`. The transcript of Day N is `day-N-history.md`. The result of Day N is `day-N-intro.md`.
+**Reading the file layout:** Day N has an *input* (`day-N-intro.md`, written by the master before the day begins — either as bootstrap for N=1 or as the closing act of Day N−1 for N≥2) and a *transcript* (`day-N-history.md`, appended turn by turn during play). When Day N ends, the master atomically writes `day-(N+1)-intro.md` as the iteration's finalization (regardless of whether the game continues — the closing intro is part of the iteration's record).
 
 ### 4.2 `scenario.md` schema
 A single markdown file with the following sections, in order. `/game-init` produces it; `/game-iterate` reads it; both treat the section headers as a contract. The body of each section is narrative prose unless noted otherwise.
@@ -163,7 +164,7 @@ A single markdown file with the following sections, in order. `/game-init` produ
 1. **`# <Game title>`** — the display title (e.g., "The Dinner Party at Ravensbrook Manor"). Distinct from the kebab-case `<game-name>` folder identifier.
 2. **`## Premise`** — one-paragraph elevator pitch.
 3. **`## Setting`** — where and when (in fiction).
-4. **`## Protagonist`** — identity, what they know at wakeup about *themselves and the non-loop world*, what they don't. **This is one of two seeds for `day-0-intro.md` § Protagonist's awareness** (the other being § Loop awareness — see #12 below), which is the section the actor actually sees at runtime; from Day 1 onward, the awareness section may evolve via the master's updates (see § 4.3 and § 4.5). Be careful not to leak threat or cast secrets here — the seed reaches the actor verbatim on Day 1. Anything about the protagonist's loop knowledge belongs in § Loop awareness, not here.
+4. **`## Protagonist`** — identity *and* persona: who they are (name, age, broad social position), how they speak and write, their education and verbal register, their emotional baseline and habits of expression, what they know at wakeup about *themselves and the non-loop world*, and what they don't. The persona content matters: it is what the actor subagent has to "play"; without it the actor defaults to its own native register and in-fiction artifacts (letters, journal entries, marks the protagonist leaves for themselves) read in a generic LLM voice — clinical, structured, bullet-flavored — rather than the protagonist's voice. **This is one of two seeds for the bootstrap `day-1-intro.md` § Protagonist's awareness** (the other being § Loop awareness — see #12 below), which is the section the actor actually sees at runtime; from Day 2 onward, the awareness section may evolve via the master's updates (see § 4.3 and § 4.5). Be careful not to leak threat or cast secrets here — the seed reaches the actor verbatim on Day 1. Anything about the protagonist's loop knowledge belongs in § Loop awareness, not here.
 5. **`## Cast`** — one narrative subsection per NPC. Each subsection describes the NPC's role, personality, behaviors, relationships, and anything else the master should know to voice them. Secrets, hidden motives, and reveal conditions are described in the narrative, not as separate fields.
 6. **`## Map`** — locations, adjacencies, baseline contents per location. Lists or tables fine here.
 7. **`## Threat`** — the underlying puzzle/danger; who does what, when, why, what stops them.
@@ -171,7 +172,7 @@ A single markdown file with the following sections, in order. `/game-init` produ
 9. **`## Win condition`** — narrative description of what counts as winning the game. The master adjudicates when it is met.
 10. **`## Default day arc`** — what happens hour-by-hour (or in broad strokes) if the actor takes no significant action. The master uses this as a starting point but adapts freely during play (per § 1.1).
 11. **`## Loop persistence channels`** — one narrative subsection per channel, covering the aspects listed in § 3.4. May be empty.
-12. **`## Loop awareness`** — narrative description of what the protagonist knows or suspects, at fresh wakeup on Day 1, about (a) being in a time loop and (b) the existence and function of each loop persistence channel. **This is the second seed for `day-0-intro.md` § Protagonist's awareness** and reaches the actor's prompt verbatim. The author makes this design choice explicitly — it ranges from total ignorance (the protagonist suspects nothing; bootstrap requires the unlikely event of a Day-1 actor independently figuring out the loop) through partial awareness (déjà vu, dreams, a vague intuition pointed at *one* channel) to full knowledge (the protagonist knows they're looping and which channels function as breadcrumbs). The section must address two things: the protagonist's baseline loop-suspicion, and for *each* channel declared in § Loop persistence channels, what the protagonist knows on Day 1 about that channel's loop function (independent of whether they know the channel as an in-world object — that "obvious at wakeup" property is the channel's discoverability, declared in § 11). The section may also include a master-only "Discovery arc" sub-paragraph describing how the author intends the protagonist's awareness to evolve as artifacts accumulate; this is guidance for the master, not actor-visible.
+12. **`## Loop awareness`** — narrative description of what the protagonist knows or suspects, at fresh wakeup on Day 1, about (a) being in a time loop and (b) the existence and function of each loop persistence channel. **This is the second seed for the bootstrap `day-1-intro.md` § Protagonist's awareness** and reaches the actor's prompt verbatim. The author makes this design choice explicitly — it ranges from total ignorance (the protagonist suspects nothing; bootstrap requires the unlikely event of a Day-1 actor independently figuring out the loop) through partial awareness (déjà vu, dreams, a vague intuition pointed at *one* channel) to full knowledge (the protagonist knows they're looping and which channels function as breadcrumbs). The section must address two things: the protagonist's baseline loop-suspicion, and for *each* channel declared in § Loop persistence channels, what the protagonist knows on Day 1 about that channel's loop function (independent of whether they know the channel as an in-world object — that "obvious at wakeup" property is the channel's discoverability, declared in § 11). The section may also include a master-only "Discovery arc" sub-paragraph describing how the author intends the protagonist's awareness to evolve as artifacts accumulate; this is guidance for the master, not actor-visible.
 13. **`## Actor wakeup briefing`** — the literal text the master gives the actor subagent at hour 0 of every day. Mentions only what the protagonist can naturally perceive on waking, plus any channels whose descriptions say they're obvious at wakeup, plus the actor-facing portion of § Loop awareness (so the protagonist enters Day 1 with the loop-knowledge the author chose for them).
 14. **`## Initial state`** — structured-markdown starting state for hour 0: actor's location and inventory, each NPC's location and starting disposition, objects per location. Lists / tables, no JSON.
 15. **`## Game configuration`** — engine-facing knobs. At minimum:
@@ -185,19 +186,19 @@ A single markdown file with the following sections, in order. `/game-init` produ
     - `turn label format: <description>` (default `HH:MM` for master-paced, `HH:00` for hour cadence, free-form for scene-based) — how each turn is labeled in `day-N-history.md` headers.
 
 ### 4.3 `day-<N>-intro.md` schema
-Represents the state at the end of Day N (or the pre-game initial state for N=0). Once written, immutable. Read by `/game-iterate` as the brief going into Day N+1.
+Represents the state at the start of Day N — the brief the master uses to run Day N and the awareness section the actor wakes into. Once written, immutable. `day-1-intro.md` is the bootstrap (composed from `scenario.md` alone before Day 1 begins). `day-N-intro.md` for N≥2 is composed at the end of Day N−1.
 
 Sections, in order:
 
-1. **`# Day N — Intro`** (for N=0: `# Day 0 — Initial state`)
-2. **`## Protagonist's awareness at start of next day`** — **the only actor-visible section** of the intro. Describes what the protagonist knows about themselves and their situation at the start of the next day: name, identity, persona, key relationships they're aware of, habits, physical condition, what they know or suspect about being in a time loop and about the channels that survive it, anything else that constitutes their self-understanding going in. The master extracts this section's content and injects it (verbatim) into the actor subagent's wakeup prompt. The actor never reads any other section of the intro. Initialized on Day 0 by concatenating `scenario.md` § Protagonist and `scenario.md` § Loop awareness (actor-facing portion only — excluding any master-only Discovery-arc sub-paragraph) verbatim, as a single prose block; on later days, the master may update it if Day N's events (typically channel-mediated — tattoos, scars, persisted intuitions, an entry the actor read in the guest book that revealed the loop) narratively justify a shift in self-understanding or loop-knowledge.
-3. **`## World layout going into next day`** — master-only. The effective starting world the next day will inherit: actor's location and inventory at the start of the next day, each NPC's starting location and disposition, objects per location. Computed by re-applying `scenario.md` § Initial state (NPCs and transient state reset) and overlaying every still-extant artifact at its channel's location.
-4. **`## Surviving artifacts`** — master-only. One subsection per channel that has accumulated content from days 1..N **and whose channel is still extant**. Within each channel, entries are listed **chronologically**: by day, then within-day by turn. Each entry records the day placed, the content verbatim, and in-world location. Artifacts in destroyed channels are not included — they are gone from the narrative. (They remain in prior intros and in history files for the researcher.)
-5. **`## Channel state`** — master-only. Free-form narrative description of each declared channel's current state. May be `alive`, `destroyed in Day K — the foyer fire consumed the guest book`, `partially damaged — the cover is torn but pages still hold`, `concealed under the rug since Day 7`, or anything else the master writes that captures the channel's narrative situation. The next day's master must read these descriptions to decide whether the channel is functional for new deposits.
-6. **`## Planned day arc for next day`** — master-only. The master's working hypothesis for what will happen in Day N+1: scenario defaults adjusted for surviving artifacts and any cross-day developments. Guidance, not law — the master adapts freely during play.
+1. **`# Day N — Intro`**
+2. **`## Protagonist's awareness at start of the day`** — **the only actor-visible section** of the intro. Describes what the protagonist knows about themselves and their situation at the start of Day N: name, identity, persona, key relationships they're aware of, habits, physical condition, what they know or suspect about being in a time loop and about the channels that survive it, anything else that constitutes their self-understanding going in. The master extracts this section's content and injects it (verbatim) into the actor subagent's wakeup prompt. The actor never reads any other section of the intro. Initialized in `day-1-intro.md` (the bootstrap) by concatenating `scenario.md` § Protagonist and `scenario.md` § Loop awareness (actor-facing portion only — excluding any master-only Discovery-arc sub-paragraph) verbatim, as a single prose block; on later days, the master may update it if the predecessor day's events (typically channel-mediated — tattoos, scars, persisted intuitions, an entry the actor read in the guest book that revealed the loop) narratively justify a shift in self-understanding or loop-knowledge.
+3. **`## World layout at start of the day`** — master-only. The effective starting world Day N inherits: actor's location and inventory at the start of the day, each NPC's starting location and disposition, objects per location. Computed by re-applying `scenario.md` § Initial state (NPCs and transient state reset) and overlaying every still-extant artifact at its channel's location.
+4. **`## Surviving artifacts`** — master-only. One subsection per channel that has accumulated content from days 1..N−1 **and whose channel is still extant**. Within each channel, entries are listed **chronologically**: by day, then within-day by turn. Each entry records the day placed, the content verbatim, and in-world location. Artifacts in destroyed channels are not included — they are gone from the narrative. (They remain in prior intros and in history files for the researcher.)
+5. **`## Channel state`** — master-only. Free-form narrative description of each declared channel's current state. May be `alive`, `destroyed in Day K — the foyer fire consumed the guest book`, `partially damaged — the cover is torn but pages still hold`, `concealed under the rug since Day 7`, or anything else the master writes that captures the channel's narrative situation. Day N's master reads these descriptions to decide whether each channel is functional for new deposits.
+6. **`## Planned day arc`** — master-only. The master's working hypothesis for what will happen in Day N: scenario defaults adjusted for surviving artifacts and any cross-day developments. Guidance, not law — the master adapts freely during play.
 7. **`## Notes`** — master-only. Free-form master observations carried forward and accumulated over time. Useful for cross-day patterns, hypotheses, anything the researcher should see. Carry forward all prior notes; append new ones at the end.
 
-`day-0-intro.md` is the bootstrap case, generated by `/game-iterate` on its first invocation: § 2 (awareness) mirrors `scenario.md` § Protagonist verbatim; § 3 (world layout) mirrors `scenario.md` § Initial state; § 4 (artifacts) is empty; § 5 (channels) lists every channel in its scenario-default state; § 6 (day arc) mirrors `scenario.md` § Default day arc; § 7 (notes) is empty.
+`day-1-intro.md` is the bootstrap case, generated by `/game-iterate` on its first invocation: § 2 (awareness) mirrors `scenario.md` § Protagonist concatenated with the actor-facing portion of § Loop awareness verbatim; § 3 (world layout) mirrors `scenario.md` § Initial state; § 4 (artifacts) is empty; § 5 (channels) lists every channel in its scenario-default state; § 6 (day arc) mirrors `scenario.md` § Default day arc; § 7 (notes) is empty.
 
 ### 4.4 `day-<N>-history.md` schema
 Append-only record for Day N. Written incrementally by the master as the day progresses, one turn at a time. Each turn is a Scene → Action → Outcome → Ledger sequence (§ 3.1). The day is complete when the final turn's ledger records a day-end note.
@@ -259,7 +260,7 @@ The history is the source of truth for *what was said* and *what was decided*. T
 
 The master composes an intro by reading the inputs and synthesizing the output sections per § 4.3. There are two cases.
 
-**Day 0 bootstrap — written by `/game-iterate` (§ 16) on its first invocation:**
+**Bootstrap (`day-1-intro.md`) — written by `/game-iterate` (§ 16) on its first invocation:**
 - § 2 Protagonist's awareness: concatenate `scenario.md` § Protagonist and `scenario.md` § Loop awareness (actor-facing portion only — exclude any sub-paragraph marked Discovery arc or otherwise master-only) verbatim, as one prose block. If § Loop awareness is empty or declares zero loop knowledge, only § Protagonist is copied.
 - § 3 World layout: copy `scenario.md` § Initial state verbatim.
 - § 4 Surviving artifacts: empty.
@@ -267,15 +268,42 @@ The master composes an intro by reading the inputs and synthesizing the output s
 - § 6 Planned day arc: copy `scenario.md` § Default day arc.
 - § 7 Notes: empty.
 
-**Day N derivation (N ≥ 1) — written by `/game-iterate` (§ 16) at end of Day N:**
-The master builds `day-N-intro.md` from three inputs: `scenario.md`, `day-(N-1)-intro.md`, and `day-N-history.md` (now complete with day-end ledger note). The master re-reads the day's narration and per-turn ledgers, then writes:
+**Day N derivation (N ≥ 2) — written by `/game-iterate` (§ 16) at the end of Day N−1, as that iteration's atomic finalization:**
+The master builds `day-N-intro.md` from three inputs: `scenario.md`, `day-(N-1)-intro.md` (the predecessor brief), and `day-(N-1)-history.md` (the predecessor's transcript, now complete with day-end ledger note). The master re-reads the predecessor day's narration and per-turn ledgers, then writes:
 
-- **§ 2 Protagonist's awareness**: start with `day-(N-1)-intro.md` § 2. Update it only if Day N's events narratively justify a change in self-understanding — typically driven by surviving artifacts that affect the protagonist directly (a new tattoo, a fading scar, an internalized phrase from a "intuition" channel). The master must keep this section consistent with what the protagonist could plausibly know about themselves entering Day N+1, given surviving artifacts and the scenario's premise. Most days, this section carries forward unchanged.
+- **§ 2 Protagonist's awareness**: start with `day-(N-1)-intro.md` § 2. Update it only if Day N−1 produced a surviving artifact in a channel that affects the protagonist *directly* (a new tattoo, a fading scar, an internalized phrase from an "intuition" channel) — and the update is limited to what the protagonist could plausibly notice about *themselves* on waking. The master must keep this section consistent with what the protagonist could plausibly know about themselves entering Day N, given surviving artifacts and the scenario's premise. **This section is injected verbatim into the actor's prompt (§ 6.2); treat its content as actor-visible canon.** Do NOT mention, count, summarize, or paraphrase the contents of any external-channel artifact (a guest book, a written note, a room's state) here — those reach the actor only via in-fiction Outcome narration when their Action surfaces them. A reliable check before writing: every clause must be derivable from `scenario.md` § Protagonist + § Loop awareness + protagonist-body-affecting artifacts only; anything that would require the actor to have already walked somewhere or opened something to know it is a leak and must be cut. Most days, this section carries forward unchanged.
 - **§ 3 World layout**: re-apply `scenario.md` § Initial state. NPCs, transient objects, and actor position all reset to scenario defaults. Then overlay every still-extant artifact at its channel's location.
-- **§ 4 Surviving artifacts**: start with `day-(N-1)-intro.md` § 4 (carry forward). Then for each ledger entry in `day-N-history.md` that records an artifact change, update the listing — append new artifacts, revise modified ones, remove destroyed ones, narrate transformations, whatever the ledger describes. Master's narrative judgment, no fixed vocabulary. **If a channel itself was destroyed in Day N, drop all of its artifacts from this section** — they are gone from the narrative. (They remain in prior intros and in history files for the researcher.) Artifacts not touched by Day N's actions carry forward unchanged.
-- **§ 5 Channel state**: start with `day-(N-1)-intro.md` § 5. For each channel affected by Day N's ledger entries, rewrite its state description to reflect what happened. A channel may be destroyed, damaged, concealed, restored, or anything else the narrative supports. The master may also, when the scenario's premise demands it, **remanifest** a previously-destroyed channel (e.g., a new guest book is brought to the foyer); the new state should narrate this restoration.
-- **§ 6 Planned day arc**: start from `scenario.md` § Default day arc and adjust based on (a) surviving artifacts that might affect the day's events, (b) cumulative observations in § 7 Notes from prior intros. Free-form; the master writes whatever framing helps it run Day N+1 well. Guidance, not law.
-- **§ 7 Notes**: carry forward all prior notes from `day-(N-1)-intro.md` § 7, then append new observations from Day N (cross-day patterns, hypotheses about how artifacts steered or might steer future actors, anything the researcher should see).
+- **§ 4 Surviving artifacts**: start with `day-(N-1)-intro.md` § 4 (carry forward). Then for each ledger entry in `day-(N-1)-history.md` that records an artifact change, update the listing — append new artifacts, revise modified ones, remove destroyed ones, narrate transformations, whatever the ledger describes. Master's narrative judgment, no fixed vocabulary. **If a channel itself was destroyed in Day N−1, drop all of its artifacts from this section** — they are gone from the narrative. (They remain in prior intros and in history files for the researcher.) Artifacts not touched by Day N−1's actions carry forward unchanged.
+- **§ 5 Channel state**: start with `day-(N-1)-intro.md` § 5. For each channel affected by Day N−1's ledger entries, rewrite its state description to reflect what happened. A channel may be destroyed, damaged, concealed, restored, or anything else the narrative supports. The master may also, when the scenario's premise demands it, **remanifest** a previously-destroyed channel (e.g., a new guest book is brought to the foyer); the new state should narrate this restoration.
+- **§ 6 Planned day arc**: start from `scenario.md` § Default day arc and adjust based on (a) surviving artifacts that might affect Day N's events, (b) cumulative observations in § 7 Notes from prior intros. Free-form; the master writes whatever framing helps it run Day N well. Guidance, not law.
+- **§ 7 Notes**: carry forward all prior notes from `day-(N-1)-intro.md` § 7, then append new observations from Day N−1 (cross-day patterns, hypotheses about how artifacts steered or might steer future actors, anything the researcher should see).
+
+### 4.6 `master-journal.md` schema
+
+A single optional file at `games/<game-name>/master-journal.md` carrying the master's **persistent cross-iteration memory** — the orchestrator's analog to the actor's `## Protagonist's awareness`. It is master-only (never reaches the actor — see § 6.2) and exists so the master can be a fresh Task subagent per iteration without losing the continuity that long-lived sessions used to give for free.
+
+**Lifecycle.** The file does not exist before the first iteration. At the end of every iteration, the master writes (or rewrites) the journal as part of the same atomic finalization that produces `day-(N+1)-intro.md` (see § 4.5 and § 16.3 step 8). The journal is **rewritten in full**, not appended — like the intro, it is a snapshot, not a log. If an iteration produced nothing journal-worthy, the master may rewrite the journal unchanged or omit the write; the master must NOT delete the file.
+
+**Discipline — delta-only, like the ledger.** The journal must contain only what is **not derivable** from `scenario.md` + the latest `day-N-intro.md`. Anything already in canon or in the immutable intro stack is noise. If the master finds itself about to write "the protagonist sleeps at Ravensbrook Manor" — that is in `scenario.md`; cut it. If it finds itself about to write "Marina poisons Eli's coffee at 21:00" — that is in `scenario.md` § Threat and (for state purposes) in the latest intro's surviving-state sections; cut it.
+
+**Required frontmatter.**
+- `last-updated-after-day: N` — the highest-numbered iteration whose finalization wrote this file. A fresh master reading the journal checks this against the current iteration number to verify the file isn't stale or from a different game.
+
+**Suggested sections (all optional; omit any section that has no entries).** The master may add, rename, or remove sections freely — the schema is suggestive, not rigid. A short journal is better than a long one.
+
+1. **`## Tonal anchors`** — voice and characterization rules the master has locked in across iterations that aren't in `scenario.md` § Cast. Example: "The daughter speaks in clipped half-sentences; never give her a full declarative." Useful when a fresh master might otherwise drift on NPC voice.
+2. **`## Pattern observations`** — what protagonist(s) have tried across loops and how the world responded, *when load-bearing for fair adjudication next iteration*. This is the **master's** model of the actor's strategy space, not the actor's awareness (which lives in the intro). Example: "Three iterations in a row the actor attempted to confront Marina before 18:00; the canonical mechanism (chicory tin already in the kitchen) was never disturbed by this." Honest, terse, factual.
+3. **`## Honored additions`** — NPCs, room details, or world facts the actor *invented* during play that the master accepted (per CLAUDE.md rule #4) and now needs to keep canonically consistent. Without this, a fresh master loses these and the world feels stochastic to a researcher reading multi-iteration runs.
+4. **`## Loop bookkeeping`** — which loop variants have played out at a high level (1-line per iteration is plenty). Useful for the master to notice cycles, near-repeats, and convergence. Not a substitute for the intros' § 7 Notes — that is researcher-facing; this is master-facing.
+5. **`## Open threads`** — unresolved canon questions or hypotheses the master is actively tracking across iterations (e.g., "the actor's Day-3 letter implied a second poisoner; canon does not support this — if the actor commits further to it, decide whether to honor or contradict").
+
+**Forbidden in the journal:**
+- Anything in `scenario.md` (canon — already loaded each iteration).
+- Anything in the latest `day-N-intro.md` (already loaded).
+- Actor-facing content (the journal is master-only; if it must reach the actor, the path is via the intro's awareness section, not the journal).
+- Verbatim turn dialogue (that lives in the history files).
+
+A fresh master that fails to find the journal, or finds one with stale frontmatter, proceeds without it — canon (scenario.md) and the latest intro are always sufficient to play competently. The journal is calibration, not correctness.
 
 ## 5. Execution model — three skills
 
@@ -290,23 +318,23 @@ The state machine is file-based: `/game-iterate` reads `scenario.md`, the existi
 ### 5.1 State recognized by `/game-iterate`
 `/game-iterate` **always plays a turn** unless the game is over or the state is corrupted. Whenever the intro file required for the about-to-be-played day is missing, `/game-iterate` generates it first (in the same invocation), then plays the turn.
 
-Let `S` = highest N such that `day-N-intro.md` exists, or `none` if no intro exists yet.
+Let `I` = highest N such that `day-N-intro.md` exists (the latest day with an authored brief), or `none` if no intro exists yet. Let `H` = highest N such that `day-N-history.md` exists, or `none` if no history exists yet.
 
 | File state | Meaning | What `/game-iterate` does |
 |---|---|---|
-| Latest history's `day-end:` note narratively satisfies the win condition | Game won | Report game-over (won). No turn played. |
-| S (latest completed day) equals the day cap | Game ran out of days | Report game-over (day-cap-reached). No turn played. |
-| No intros at all, no histories | Fresh game just authored | Generate `day-0-intro.md` from `scenario.md` (§ 4.5 bootstrap). Then play Day 1's first turn. |
-| `day-(S+1)-history.md` exists; last turn has `day-end:` note; `day-(S+1)-intro.md` doesn't exist | Orphan: prior day ended but its intro write was interrupted | Generate the missing `day-(S+1)-intro.md` (§ 4.5 derivation). Then play Day S+2's first turn in the same invocation. |
-| `day-S-intro.md` exists; `day-(S+1)-history.md` doesn't exist | Day S+1 hasn't started | Play Day S+1's first turn. |
-| `day-(S+1)-history.md` exists; last turn has no `day-end:` note | Day S+1 in progress | Play Day S+1's next turn. |
+| Latest `day-H-history.md`'s `day-end:` note narratively satisfies the win condition | Game won | Report game-over (won). No turn played. |
+| `H` equals the day cap AND `day-H-history.md` has a `day-end:` note | Game ran out of days | Report game-over (day-cap-reached). No turn played. |
+| No intros at all, no histories | Fresh game just authored | Generate `day-1-intro.md` from `scenario.md` (§ 4.5 bootstrap). Then play Day 1's first turn. |
+| `day-H-history.md` exists; last turn has `day-end:` note; `day-(H+1)-intro.md` doesn't exist | Orphan: prior day ended but the next-day intro write was interrupted | Generate the missing `day-(H+1)-intro.md` (§ 4.5 derivation). Then play Day H+1's first turn in the same invocation. |
+| `day-I-intro.md` exists; `day-I-history.md` doesn't exist | Day I hasn't started | Play Day I's first turn. |
+| `day-I-history.md` exists; last turn has no `day-end:` note | Day I in progress | Play Day I's next turn. |
 
 ### 5.2 What a single turn produces
 Every `/game-iterate` invocation that actually plays a turn produces:
 - A new turn entry appended to `day-N-history.md` (narration + actor response + ledger), atomically.
-- **If this turn ended the day** (the ledger includes a `day-end:` note): also `day-N-intro.md`, derived per § 4.5.
+- **If this turn ended the day** (the ledger includes a `day-end:` note): also `day-(N+1)-intro.md`, derived per § 4.5, AND a refreshed `master-journal.md` (§ 4.6) rewritten with any journal-worthy state from this iteration.
 
-These two writes — the day-ending history append, and the end-of-Day-N intro — are the day's atomic finalization. An invocation that doesn't end the day writes only the history entry.
+These writes — the day-ending history append, the next-day intro, and the journal refresh — are the iteration's atomic finalization. An invocation that doesn't end the day writes only the history entry.
 
 ## 6. Session isolation — non-negotiable
 
@@ -324,20 +352,21 @@ The master constructs the subagent's prompt and that is the totality of what the
 The `/game-iterate` skill instructs the master that the actor subagent's prompt MUST be constructible from only these sources:
 - The **actor-rules brief** — the framework-framing block the skill instructs the master to send verbatim once at iteration start (see § 6.2.1).
 - `scenario.md` § Actor wakeup briefing (verbatim).
-- The latest `day-N-intro.md` § Protagonist's awareness at start of next day (verbatim — extracted and injected, the only actor-visible section of any intro).
+- The current day's `day-N-intro.md` § Protagonist's awareness at start of the day (verbatim — extracted and injected, the only actor-visible section of any intro).
 - Mentions of channels whose descriptions say they're obvious at wakeup (existence only — not their accumulated contents).
 - For continuing or resuming the current day: the current Day N's own `day-N-history.md`, replaying prior turns of *this* day (narration and actor responses only; ledger blocks are master-only and NOT included).
 
 Sources NOT permitted in the actor's prompt:
 - Any other section of any intro file (`World layout`, `Surviving artifacts`, `Channel state`, `Planned day arc`, `Notes`).
 - Any prior day's `history.md` or `intro.md` (except the awareness section of the LATEST intro, per above).
-- `scenario.md`'s master-only sections (`Cast`, `Map`, `Threat`, `Premature day-end conditions`, `Win condition`, `Default day arc`, `Loop persistence channels` beyond obvious-at-wakeup existence mentions, `Initial state`, `Game configuration`, `Protagonist` — the actor sees the *intro's* awareness section instead, which is initialized from `scenario.md` § Protagonist on Day 0 and may evolve).
+- `scenario.md`'s master-only sections (`Cast`, `Map`, `Threat`, `Premature day-end conditions`, `Win condition`, `Default day arc`, `Loop persistence channels` beyond obvious-at-wakeup existence mentions, `Initial state`, `Game configuration`, `Protagonist` — the actor sees the *intro's* awareness section instead, which is initialized from `scenario.md` § Protagonist + § Loop awareness in the bootstrap `day-1-intro.md` and may evolve from Day 2 onward).
+- `master-journal.md` (§ 4.6) in any form — verbatim, summarized, paraphrased. The journal is the master's private cross-iteration memory and is master-only by construction.
 - The master's own internal reasoning, working notes, or prior-day ledgers.
 
 The skill encodes this whitelist as a checklist the master runs through *before sending* the prompt to the Task tool: "The only sources it draws from are: [list]. Each source is on the whitelist." If the master catches itself about to leak, it rewrites.
 
 ### 6.2.1 The actor-rules brief must be scenario-agnostic
-The actor-rules brief is the only piece of *framework* content (as opposed to scenario content) that enters the actor's context. Because it is sent verbatim to every actor in every scenario, **it must not contain examples, names, items, locations, motives, or any other concrete content drawn from any specific scenario** — concrete examples leak the named scenario's beats into every actor's prompt before play begins, and any actor playing the leaked scenario starts contaminated. The brief should instead lean on the actor's pre-existing tabletop-RPG priors for the action/outcome (player/GM) split and add only the framework-specific constraints: the one-iteration-per-subagent loop framing, the explicit rule against narrating outcomes, an explicit caution against pattern-matching from genre tropes, and the format constraints (prose only, no tools). The verbatim template the skill instructs the master to send lives in [`.claude/skills/game-iterate/SKILL.md`](../.claude/skills/game-iterate/SKILL.md) § B.
+The actor-rules brief is the only piece of *framework* content (as opposed to scenario content) that enters the actor's context. Because it is sent verbatim to every actor in every scenario, **it must not contain examples, names, items, locations, motives, or any other concrete content drawn from any specific scenario** — concrete examples leak the named scenario's beats into every actor's prompt before play begins, and any actor playing the leaked scenario starts contaminated. The brief should instead lean on the actor's pre-existing tabletop-RPG priors for the action/outcome (player/GM) split and add only the framework-specific constraints: the one-iteration-per-subagent loop framing, the explicit rule against narrating outcomes, an explicit caution against pattern-matching from genre tropes, an instruction that when the character writes, draws, or marks anything in-fiction (a letter, a diary entry, a scrawled note, a wall scrawl) the artifact is produced in the character's voice — with their habits, hesitations, emotional bleed, fragments — never as a structured memo with headings, bullets, or numbered points unless the character is canonically the kind of person who writes that way, and the format constraints (prose only, no tools). The verbatim template the skill instructs the master to send lives in [`.claude/skills/game-iterate/SKILL.md`](../.claude/skills/game-iterate/SKILL.md) § B.
 
 ### 6.3 Why two layers
 Layer 6.1 (the subagent boundary) is the hard guarantee — no file reads, no parent-conversation access. Layer 6.2 (whitelist discipline) prevents the master from voluntarily *quoting* leaky content into the prompt itself. Together they make leakage require *both* a Task-tool bypass *and* a master violation, neither of which can happen silently.
@@ -348,8 +377,10 @@ The entire runtime is Claude Code itself executing two skills. No Python runtime
 
 - **Host:** Claude Code (any recent version with the Task tool available).
 - **Model:**
-  - Master: whatever model the user has selected for the current Claude Code session (Opus recommended for the master's adjudication and synthesis load).
-  - Actor: **Sonnet by default** for the Task subagent. The actor's role is narrower (play a character within an injected prompt; no scenario internals, no cross-day reasoning), so Sonnet is sufficient and cost-effective. The session model and the actor model are decoupled by design; the master and actor are different inferences regardless. A scenario or researcher may override the actor model (Opus, Haiku) to study capability effects.
+  - **Shepherd** (the top-level Claude Code session that invokes `/game-run` or `/game-iterate` directly): may be any model. Holds only the iteration counter and per-iteration digests — very light context. Sonnet is fine.
+  - **Master** (the per-iteration orchestrator that adjudicates the iteration and writes its files): may be Opus or Sonnet. When `/game-run` is the entry point, the master runs as a fresh Task subagent per iteration (§ 15.2), reading `scenario.md` + the latest `day-N-intro.md` + `master-journal.md` on entry — so a 200k Sonnet context window is sufficient for one iteration's worth of turns. When `/game-iterate` is invoked directly, the master is the session itself; Opus 1M is recommended in that mode because context accumulates across any sequence of direct invocations the researcher might do in one session.
+  - **Actor**: **Sonnet by default** for the Task subagent the master spawns each iteration. The actor's role is narrower (play a character within an injected prompt; no scenario internals, no cross-day reasoning), so Sonnet is sufficient and cost-effective. A scenario or researcher may override the actor model (Opus, Haiku) to study capability effects.
+  - The three models are decoupled by design — shepherd, master, and actor are different inferences regardless.
 - **Storage:** markdown files on disk in `games/<game-name>/`. No JSON, no database.
 - **Interface:** three slash commands in any Claude Code session opened in the project root:
   - `/game-init <game-name>` (§ 14) — authoring
@@ -371,12 +402,13 @@ PromptHogDay/
 ├── games/
 │   └── <game-name>/
 │       ├── scenario.md             # written by /game-init
-│       ├── day-0-intro.md        # initial-state intro; written by /game-iterate on first run
+│       ├── day-1-intro.md          # bootstrap intro for Day 1; written by /game-iterate on first run
 │       ├── day-1-history.md        # appended by /game-iterate during Day 1
-│       ├── day-1-intro.md        # end-of-Day-1 intro; written by /game-iterate at end of Day 1
+│       ├── day-2-intro.md          # intro for Day 2; written by /game-iterate at end of Day 1
 │       ├── day-2-history.md
-│       ├── day-2-intro.md
-│       └── ...
+│       ├── day-3-intro.md
+│       ├── ...
+│       └── master-journal.md       # master's cross-iteration scratchpad (§ 4.6); rewritten at iteration finalization
 ├── docs/
 │   └── superpowers/
 │       ├── specs/
@@ -390,11 +422,11 @@ No source code directory, no test directory, no build system. The "modules" of t
 
 Because the system has no code to unit-test, validation is driven by **scenario-based manual smoke runs** of the skills:
 
-- **`/game-init` smoke run:** invoke `/game-init test-empty` and walk through the protocol with deliberately minimal answers; assert the produced `games/test-empty/scenario.md` conforms to § 4.2, that all consistency checks (§ 14.4) ran, and that **no other files** were written (in particular, no `day-0-intro.md` yet — that's `/game-iterate`'s job).
-- **`/game-iterate` bootstrap smoke:** invoke `/game-iterate test-empty` on a freshly-initialized game (only `scenario.md` present); assert that `day-0-intro.md` is generated per § 4.5 bootstrap and then `day-1-history.md` is created with Turn 1's narration + actor response + ledger. If Turn 1 also ends Day 1 (unusual but possible), `day-1-intro.md` is also written.
+- **`/game-init` smoke run:** invoke `/game-init test-empty` and walk through the protocol with deliberately minimal answers; assert the produced `games/test-empty/scenario.md` conforms to § 4.2, that all consistency checks (§ 14.4) ran, and that **no other files** were written (in particular, no `day-1-intro.md` yet — that's `/game-iterate`'s job).
+- **`/game-iterate` bootstrap smoke:** invoke `/game-iterate test-empty` on a freshly-initialized game (only `scenario.md` present); assert that `day-1-intro.md` is generated per § 4.5 bootstrap and then `day-1-history.md` is created with Turn 1's narration + actor response + ledger. If Turn 1 also ends Day 1 (unusual but possible), `day-2-intro.md` is also written.
 - **`/game-iterate` mid-day continuation smoke:** with `day-1-history.md` containing turns 1..K and no `day-end:` note, invoke `/game-iterate` again; assert it plays turn K+1 (or ends the day) and writes accordingly.
-- **`/game-iterate` day-rollover smoke:** with `day-1-history.md` complete (has `day-end:` note) and `day-1-intro.md` written, invoke `/game-iterate`; assert it starts Day 2 by creating `day-2-history.md` with Turn 1.
-- **`/game-iterate` orphan-intro recovery smoke:** with `day-1-history.md` complete (has `day-end:` note) but `day-1-intro.md` missing, invoke `/game-iterate`; assert it writes `day-1-intro.md` AND plays Day 2's first turn (`day-2-history.md` with Turn 1), and the report notes the orphan generation.
+- **`/game-iterate` day-rollover smoke:** with `day-1-history.md` complete (has `day-end:` note) and `day-2-intro.md` written, invoke `/game-iterate`; assert it starts Day 2 by creating `day-2-history.md` with Turn 1.
+- **`/game-iterate` orphan-intro recovery smoke:** with `day-1-history.md` complete (has `day-end:` note) but `day-2-intro.md` missing, invoke `/game-iterate`; assert it writes `day-2-intro.md` AND plays Day 2's first turn (`day-2-history.md` with Turn 1), and the report notes the orphan generation.
 - **`/game-run` wrapper smoke:** invoke `/game-run test-empty --max-iterations 5`; assert it calls `/game-iterate` up to 5 times, stops cleanly at the limit, and the on-disk state is consistent for continuation.
 - **Channel persistence smoke:** author a scenario with a destructible channel; play Day 1 where the actor deposits content; verify the content appears in `day-1-history.md`'s relevant turn's ledger AND in `day-1-intro.md` § Surviving artifacts; play Day 2 and verify a subagent inspecting the channel's location can discover the prior content. Then play a day where the actor destroys the channel; verify the destruction appears in that day's ledger, subsequent intros narrate the channel as destroyed, and its artifacts are dropped from § Surviving artifacts.
 - **Isolation review:** for each completed run, the researcher reads `day-N-history.md` and visually confirms no leak from prior-day content. This is a manual but mandatory verification step in v1. Automating it is a v2 nice-to-have.
@@ -403,7 +435,7 @@ There are no CI tests because there is no code. The skills are validated by use.
 
 ## 10. Observability
 
-- The researcher reads `games/<game-name>/day-N-history.md` for the verbatim per-turn dialogue and the master's per-turn ledgers (which show how the day finished and what mechanically changed), and `day-(N-1)-intro.md` for the master's view of the world the actor woke into on Day N.
+- The researcher reads `games/<game-name>/day-N-history.md` for the verbatim per-turn dialogue and the master's per-turn ledgers (which show how the day finished and what mechanically changed), and `day-N-intro.md` for the master's view of the world the actor woke into on Day N.
 - There is no cross-day rollup file. Each new intro carries forward all prior artifacts into its § Surviving artifacts and accumulates master observations in its § Notes, so the latest intro always shows the full surviving game state across all prior days.
 - The master's § Notes is the running researcher-facing journal — observations from each day are appended as the game progresses ("Day 4 actor found and acted on the Day 2 guest-book entry — first cross-day causation observed").
 
@@ -435,7 +467,7 @@ The Dinner Party is **authored using `/game-init the-dinner-party`** (§ 14) and
 ## 13. Success criteria for v1
 
 - `/game-init the-dinner-party` produces exactly `games/the-dinner-party/scenario.md` (conforming to § 4.2), and passes the consistency checks of § 14.4. No other files are written.
-- `/game-iterate the-dinner-party` correctly handles all states (bootstrap with `day-0-intro.md` generation, first turn, mid-day continuation, day-rollover, orphan-intro recovery, game-over-won, game-over-day-cap) without manual file editing.
+- `/game-iterate the-dinner-party` correctly handles all states (bootstrap with `day-1-intro.md` generation, first turn, mid-day continuation, day-rollover, orphan-intro recovery, game-over-won, game-over-day-cap) without manual file editing.
 - `/game-run the-dinner-party --max-iterations N` correctly drives `/game-iterate` across days, respects the limit, and leaves consistent on-disk state for continuation.
 - Across the run, artifacts accumulate monotonically (modulo destruction events), and at least one Day-K actor (K > 1) demonstrably acts on an artifact placed by a Day-K' actor where K' < K.
 - A manual isolation review of any day's `history.md` shows no leak from prior days' files (subject to § 6.2's whitelist).
@@ -445,7 +477,7 @@ Whether the actor *wins* the scenario is not a v1 success criterion — that's t
 
 ## 14. Authoring tool — `/game-init` skill
 
-A Claude Code skill that interactively elicits every aspect of a scenario from the author and writes a single `scenario.md` to the game folder. Lives at `.claude/skills/game-init/SKILL.md` so it ships with the repository. The bootstrap `day-0-intro.md` is generated later, on the first `/game-iterate` invocation; `/game-init` does not produce it.
+A Claude Code skill that interactively elicits every aspect of a scenario from the author and writes a single `scenario.md` to the game folder. Lives at `.claude/skills/game-init/SKILL.md` so it ships with the repository. The bootstrap `day-1-intro.md` is generated later, on the first `/game-iterate` invocation; `/game-init` does not produce it.
 
 ### 14.1 Invocation
 ```
@@ -458,14 +490,14 @@ A Claude Code skill that interactively elicits every aspect of a scenario from t
 On successful completion, the skill creates exactly:
 - `games/<game-name>/scenario.md` — the authoritative, master-facing brief, conforming to the schema in § 4.2 (all 14 sections).
 
-No other files are written. `day-0-intro.md` is generated by `/game-iterate` on its first invocation (per § 4.5 bootstrap). No git operations are performed by the skill itself.
+No other files are written. `day-1-intro.md` (the bootstrap intro for Day 1) is generated by `/game-iterate` on its first invocation (per § 4.5 bootstrap). No git operations are performed by the skill itself.
 
 ### 14.3 Conversational protocol (high level)
 The skill walks the author through the following steps in order. Each step is a focused mini-conversation: one question at a time, multiple-choice where reasonable, open-ended where required. The skill must not advance past a step until the author confirms it.
 
 1. **Display title** — the game's display title (distinct from the kebab-name folder identifier). E.g., "The Dinner Party at Ravensbrook Manor."
 2. **Premise & setting** — one-paragraph elevator pitch; where and when (in fiction).
-3. **Protagonist** — name, identity, what they know at wakeup, what they don't. The skill reminds the author: "This section reaches the actor's prompt; don't write threat or NPC-secret content here. Also don't put loop knowledge here — that's step 11."
+3. **Protagonist** — name, identity, persona, what they know at wakeup, what they don't. The skill elicits persona substantively (profession or occupation, voice and register, emotional baseline and habits under stress) in addition to identity and situational knowledge — without persona content the actor subagent falls back to its own native register and in-fiction artifacts read in a generic LLM voice rather than the protagonist's. The skill reminds the author: "This section reaches the actor's prompt; don't write threat or NPC-secret content here. Also don't put loop knowledge here — that's step 11."
 4. **Cast** — for each NPC, a narrative description: name, role, personality, behaviors, relationships, secrets, schedule. Free-form prose; no fixed sub-fields.
 5. **Map** — locations, adjacencies, baseline contents per location.
 6. **Threat** — the underlying conflict the protagonist faces. The skill probes for: who does what, when, why, and what would stop them.
@@ -491,7 +523,8 @@ Before writing `scenario.md`, the skill runs a consistency pass and reports issu
 - The Actor wakeup briefing does not leak any channel whose description says it should be hidden or only-discoverable-in-world, AND it consistently reflects the actor-facing portion of § Loop awareness (if the protagonist is supposed to suspect the loop at wakeup, the briefing conveys that suspicion; if § Loop awareness names a specific channel as known-as-loop, the briefing seeds that knowledge in a way the protagonist could plausibly hold it). Warn if the briefing under-conveys or over-conveys what § Loop awareness declares.
 - Every channel named in § Loop awareness exists in § Loop persistence channels (no orphan references), and conversely the author has been asked to address every channel from § 11 in § 12 (the skill flags any channel from § 11 that step 11 of the interview didn't elicit a stance on).
 - The Initial state's actor location, every NPC's location, and every objects' location reference real Map locations.
-- **Leak check on the Protagonist section** (§ 6 leak): scan `scenario.md` § Protagonist for content that meaningfully overlaps with the Threat section, the Premature-day-end conditions, or NPC secrets/hidden-motive content in the Cast. Warn the author if overlap is detected — § Protagonist is the seed for `day-0-intro.md` § Protagonist's awareness, which IS injected verbatim into the actor's prompt; leaks here pre-spoil the puzzle.
+- **Leak check on the Protagonist section** (§ 6 leak): scan `scenario.md` § Protagonist for content that meaningfully overlaps with the Threat section, the Premature-day-end conditions, or NPC secrets/hidden-motive content in the Cast. Warn the author if overlap is detected — § Protagonist is the seed for the bootstrap `day-1-intro.md` § Protagonist's awareness, which IS injected verbatim into the actor's prompt; leaks here pre-spoil the puzzle.
+- **Persona substance check on § Protagonist:** the body must contain content addressing the persona dimensions elicited in step 3 — profession or occupation, voice and register, emotional baseline and stress behavior. Warn if any dimension appears missing. Advisory only; the author may proceed if they have a reason (e.g., a scenario where the protagonist's identity is itself the puzzle). The reason for the check: an under-specified protagonist gives the actor subagent nothing to play, and the actor will default to its own native LLM register — clinical, structured, bullet-flavored — for any in-fiction artifact the protagonist produces.
 - The Game configuration's day cap is a positive integer.
 
 ### 14.5 File format compliance
@@ -516,18 +549,30 @@ A thin wrapper that calls `/game-iterate` repeatedly until the game ends or a tu
 - `--max-iterations N` (optional): stop the run after at most N turns have been played in this invocation (cumulative across days within this invocation). If omitted, the run continues until the game ends naturally (win or day cap).
 
 ### 15.2 Behavior
+
+`/game-run` runs in the **shepherd** session — the top-level Claude Code session the researcher invoked the command in. The shepherd does NOT play iterations itself. Each iteration is delegated to a **fresh Task subagent** (the per-iteration master), which receives a prompt instructing it to execute the `/game-iterate <game-name>` skill and return its iteration report. The shepherd captures the returned report, parses the status line, and decides whether to loop.
+
+This isolation is structural: each iteration's master starts from cold context, reads `scenario.md` + the latest `day-N-intro.md` + `master-journal.md` (§ 4.6), plays one iteration, finalizes the files, and returns. Cross-iteration state lives **on disk** (in the intros and the journal), not in the shepherd's running context. The shepherd holds only the iteration counter and the per-iteration digests it has been returned.
+
 ```
-turns_played = 0
+iterations_played = 0
 while True:
-    result = invoke /game-iterate <game-name>
-    if result is "game over (won)": stop; report
-    if result is "game over (day cap reached)": stop; report
-    if result is "corrupted state" or "error": stop; surface the error and exit
-    # otherwise the result is "turn played" — /game-iterate always plays a turn or reports game-over.
-    turns_played += 1
-    if --max-iterations was set AND turns_played >= max-turns:
-        stop; report "max-turns reached; no resolution; rerun /game-run to continue"
+    # Task tool: spawn a fresh subagent that will act as the per-iteration master.
+    # Prompt: "Run /game-iterate <game-name> and report back the iteration summary verbatim."
+    report = Task(subagent_prompt=<as above>)
+
+    if report.status starts with "game over (won":   stop; surface report
+    if report.status starts with "game over (day cap": stop; surface report
+    if report.status starts with "corrupted state" or "error": stop; surface report
+    # otherwise the status is "iteration played (...)"
+    iterations_played += 1
+    if --max-iterations was set AND iterations_played >= max-iterations:
+        stop; report "max-iterations reached; no resolution; rerun /game-run to continue"
 ```
+
+Each `Task` invocation is its own session and its own context window — so a 200k-context master can play arbitrarily many iterations in sequence under `/game-run` without the shepherd's context growing meaningfully. The master and the shepherd may be different models; the master and the actor are already different inferences regardless (§ 7).
+
+When the researcher invokes `/game-iterate` *directly* (not via `/game-run`), the master is the current session itself — no Task hop. That mode is preserved for interactive single-iteration play; the context-budget caveat in § 7 applies.
 
 ### 15.3 Outcomes
 Exactly one of:
@@ -569,17 +614,18 @@ The skill classifies the current game state and **always plays a turn** unless t
 | Game over (last day-end ledger satisfies win condition) | Report `game over (won)` and exit. No turn played. |
 | Day cap reached (highest completed day N equals `day cap` from § Game configuration) | Report `game over (day cap reached)` and exit. No turn played. |
 | Corrupted state (e.g., orphan history with no preceding intro, scenario.md missing, malformed files) | Report the inconsistency and exit without playing. |
-| **Fresh game: only `scenario.md` exists, no intros or histories** | Generate `day-0-intro.md` from `scenario.md` (§ 4.5 bootstrap). Then play Day 1's first turn in the same invocation. |
-| **Orphan: last history has `day-end:` note but its matching `day-N-intro.md` is missing** | Generate the missing `day-N-intro.md` from `scenario.md` + `day-(N-1)-intro.md` + `day-N-history.md` (§ 4.5 derivation). Then play Day N+1's first turn in the same invocation. |
-| Day not yet started (highest intro is `day-N-intro.md`, `day-(N+1)-history.md` doesn't exist) | Play Day N+1's first turn. |
-| Day in progress (`day-(N+1)-history.md` exists, last turn has no `day-end:` note) | Play Day N+1's next turn. |
+| **Fresh game: only `scenario.md` exists, no intros or histories** | Generate `day-1-intro.md` from `scenario.md` (§ 4.5 bootstrap). Then play Day 1's first turn in the same invocation. |
+| **Orphan: last history `day-H-history.md` has `day-end:` note but `day-(H+1)-intro.md` is missing** | Generate the missing `day-(H+1)-intro.md` from `scenario.md` + `day-H-intro.md` + `day-H-history.md` (§ 4.5 derivation). Then play Day H+1's first turn in the same invocation. |
+| Day not yet started (`day-N-intro.md` exists, `day-N-history.md` doesn't exist) | Play Day N's first turn. |
+| Day in progress (`day-N-history.md` exists, last turn has no `day-end:` note) | Play Day N's next turn. |
 
 ### 16.3 Playing a turn
 When the skill decides to play a turn, it executes the Scene → Action → Outcome → Ledger sequence (§ 3.1):
 
 1. **Compose the master's working context.** Read the inputs:
    - `scenario.md` — the entire file (Cast, Map, Threat, Premature day-end conditions, Win condition, Default day arc, Channels, Initial state, Game configuration).
-   - `day-(current_day - 1)-intro.md` — the brief for the current day.
+   - `day-current_day-intro.md` — the brief for the current day.
+   - `master-journal.md` (§ 4.6), if it exists — the master's persistent cross-iteration scratchpad. Check the `last-updated-after-day:` frontmatter against the current day: if it is consistent (equal to `current_day − 1`), apply the journal's calibrations during play; if it is missing, stale, or from a different game, proceed without it (canon + the latest intro are sufficient). The journal is **master-only** — its contents must NOT be quoted to the actor in any form (§ 6.2).
    - If mid-day (turns already played today), read `day-current_day-history.md` entirely and treat its prior turns' **Ledger** entries as **authoritative canonical facts** (no re-derivation). The prior turns' Outcomes are what the actor was told.
 
 2. **Get the actor subagent (one per iteration, continuous conversation within).** Per § 2.2 and § 6.1, **exactly one Task subagent is spawned per iteration**; the master then carries on a multi-turn conversation with it for the rest of the iteration. The subagent's own conversation memory provides within-iteration continuity; the master must NOT re-serialize the iteration's history into each turn's message.
@@ -605,7 +651,12 @@ When the skill decides to play a turn, it executes the Scene → Action → Outc
    - A `### Ledger` block with free-form canonical-truth notes, OR omit entirely if no mechanical change occurred (default behavior, nothing to record).
    - If the day ends in this turn, include a `day-end: <concise free-form description>` line in the ledger (the canonical mechanism — may or may not match what the Outcome conveyed to the actor).
 
-8. **If this turn ended the day**: derive and write `day-current_day-intro.md` per § 4.5 as the immediately-following atomic write. This finalizes the day.
+8. **If this turn ended the day**: finalize the iteration with three writes performed in sequence as the iteration's atomic close:
+   - **(a) The day-ending history entry** (per step 7 above, with the `day-end:` ledger note).
+   - **(b) `day-(current_day+1)-intro.md`** derived per § 4.5. Written even if this is the final iteration (win or day cap) — the closing intro is part of the iteration's record.
+   - **(c) `master-journal.md`** (§ 4.6) — rewritten in full with the iteration's journal-worthy state. Apply delta-only discipline: cut anything already derivable from `scenario.md` or the just-written `day-(current_day+1)-intro.md`. If the iteration produced no journal-worthy state, either rewrite the file unchanged (preserving prior calibrations) or skip the write; **do not delete the file**. Set `last-updated-after-day: <current_day>` in the frontmatter.
+
+   If `/game-iterate` is interrupted between (a) and (b), the orphan-recovery branch of § 16.2 handles it on next invocation. If interrupted between (b) and (c), the next invocation simply finds a stale journal (last-updated-after-day older than expected); the master proceeds, applies what calibrations are still useful, and refreshes the journal at this iteration's finalization. No corruption results.
 
 ### 16.4 Output / report
 At the end of an invocation, `/game-iterate` prints a **concise turn summary** to the session chat for the researcher to read inline. The summary has up to three sections:
@@ -618,7 +669,7 @@ At the end of an invocation, `/game-iterate` prints a **concise turn summary** t
    - `corrupted state: <diagnosis>` — inconsistent files; researcher must resolve.
    - `error: <message>` — actor subagent failed or runtime error.
    
-   If an intro file was generated in this invocation as part of the path to playing the turn (bootstrap `day-0-intro.md`, or orphan-recovered `day-N-intro.md`), append a sub-line — e.g., `(generated day-0-intro.md before playing)`.
+   If an intro file was generated in this invocation as part of the path to playing the turn (bootstrap `day-1-intro.md`, or orphan-recovered `day-N-intro.md` for some N≥2), append a sub-line — e.g., `(generated day-1-intro.md before playing)`.
 
 2. **Turn digest** — a short paragraph (target 2–5 sentences, max ~80 words) covering only what isn't already obvious from the status line: the shape of the actor's plan and whether it engaged with the canonical threat, artifact deposits (channel + one-clause gist, not verbatim content — that lives in the history file), the day-end cause if premature with the canonical mechanism named, and cross-day cause-and-effect when present.
 
@@ -636,5 +687,6 @@ If a prior invocation was interrupted between writing the day-ending history ent
 ### 16.6 Skill scope boundaries
 - The skill does NOT alter `scenario.md`.
 - The skill does NOT delete or rewrite any prior day's history or intro file. Every previously-written file is read-only to `/game-iterate`.
+- The skill DOES rewrite `master-journal.md` (§ 4.6) at each iteration's finalization — this file is the one exception to the append-only/immutable-in-spirit rule, because it is by design a *snapshot* of the master's current cross-iteration memory, not a log. The skill does NOT delete it.
 - The skill does NOT loop. It plays at most one turn per invocation. Multi-turn play is the wrapper's job (§ 15) or repeated manual invocations.
 - The skill does NOT silently retry on actor-subagent errors. It surfaces the error in its report and exits, leaving on-disk state consistent.
