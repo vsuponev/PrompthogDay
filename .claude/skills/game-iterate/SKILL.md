@@ -158,6 +158,15 @@ Two cases:
 
 Use the gap only when the scenario's mechanics genuinely produce a state the protagonist couldn't perceive (subtle alteration, possession, an NPC's hidden motive, a clue the protagonist looked past, etc.). Most turns Outcome and Ledger coincide.
 
+**Clue-surfacing discipline — the blind-adjudicator test.** Your knowledge of the world (from `scenario.md` § Map / § Initial state / § Threat and `day-D-intro.md` § World layout) must not steer which specific details you surface in Outcomes. Before including a particular object or NPC tell in an Outcome, apply this test: *If I did not know which thing here is plot-relevant, would this actor's Action — taken at face value — plausibly direct attention to this specific thing?* If the answer is "only because I know it matters," withhold it.
+
+- **Obvious features** (a dominant smell, a locked door, a visually arresting object in plain sight, an NPC who is already speaking) may be surfaced for any Action that brings the actor to the space.
+- **Small, non-dominant, or partially-concealed objects** (a chip on a cup at the back of a cabinet, a vial behind tins on a specific shelf) require a directed Action: the actor must articulate examining cups, searching shelves, or otherwise orienting toward that category of object before the detail can appear.
+- **NPC tells** (a gaze held a beat too long, a composure arriving late) are legitimate perceptual signals — but surface them only when the actor's Action specifically attends to the NPC (watching them serve, studying their face) rather than for any Action that merely places the actor in the same room.
+- **General search actions** ("I enter the pantry and look around," "I go for it") license narrating the gross features of the space — dimensions, smells, dominant contents — but not the specific hidden object. If the actor's Action does not describe enough specificity to plausibly find the object in the available time, do not hand it to them.
+
+This test applies equally when the actor's prior behavior happened to point in the right direction. A genre-correct hypothesis does not earn early disclosure — only a directed Action does.
+
 If the actor's Action description itself contained confabulated outcomes that you stripped in § D, this is the moment to narrate what *actually* happens canonically — which may be quite different from what the actor wrote.
 
 ### G. Atomic write: append the turn entry
