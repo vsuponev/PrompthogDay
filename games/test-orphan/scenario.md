@@ -2,7 +2,7 @@
 
 ## Premise
 
-A minimal scenario for smoke-testing the orphan-recovery branch of `/game-turn`. Day boundaries are deliberately short (one-turn days) so the orphan precondition is cheap to construct.
+A minimal scenario for smoke-testing the orphan-recovery branch of `/game-iterate`. Day boundaries are deliberately short (one-turn iterations) so the orphan precondition is cheap to construct.
 
 ## Setting
 

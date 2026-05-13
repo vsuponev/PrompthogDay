@@ -105,9 +105,29 @@ The channel is **hidden**: Eli has no reason at wakeup to suspect his skin will 
 
 The channel is **immutable**: Eli's skin always exists; it cannot be "destroyed" as a channel. Individual marks fade naturally over weeks but are fresh within a single day; for game purposes, marks made in one day are visible the next.
 
+## Loop awareness
+
+Eli wakes every morning of this weekend with a quiet but absolute certainty: this day has happened before, and it will happen again. The specifics of prior iterations are not present in his head as memories — he cannot recall faces, conversations, or events — but the conviction that he is in some kind of loop is as settled as his name. He does not know how many times the day has repeated. He does not know whether anything he does today reaches the next iteration of himself.
+
+Except for one thing, which he is equally certain about: the leather-bound guest book on the writing desk in the foyer is special. He knows — without quite knowing how he knows — that anything written in that book will be there tomorrow, when he wakes up in this same bedroom and the day begins again. The book is the thread. If a future Eli is going to know anything today's Eli figured out, it has to be written there.
+
+Eli does NOT know that deliberate marks on his own skin persist across iterations. His body feels like an ordinary body; he has no intuition that it carries memory. This would have to be discovered — by experiment (deliberately marking himself today and seeing the mark tomorrow), or by being told (a prior Eli's note in the guest book mentioning it).
+
+Per-channel summary:
+- **the guest book**: known as a loop-persistence channel; Eli wakes already convinced of this.
+- **the protagonist's skin**: unknown as a loop-persistence channel; Eli must discover it.
+
+*(Discovery arc — master-only.) The intended arc across days is: Day 1 Eli writes things in the guest book on the strength of the certainty alone, with no proof. Subsequent Elis read those entries on waking (or shortly after), gain proof the channel works, and act on the contents. If a prior Eli figures out by experiment that skin-marks persist, a guest-book entry from him along the lines of "your skin remembers too — try it" lets a successor confirm the second channel without re-deriving it. The master should narrate the foyer at wakeup such that the guest book is plausibly the first thing Eli investigates each day, in keeping with his loop-certainty.*
+
 ## Actor wakeup briefing
 
-You open your eyes. You are in your guest bedroom at Ravensbrook Manor, the curtains drawn against the cliff-side wind. Outside, the sound of gulls and the soft hush of the sea. The clock on the dresser reads 06:00. You remember: you are Eli, here for a weekend reunion at the invitation of Anna, an old friend you haven't seen in three years. The other guests will be at breakfast soon — Anna, Cyrus, Lord Ravensbrook, Vivienne, James the butler. Marina, the chef, will be in the kitchen. The day is supposed to be a relaxed one; dinner is at 19:30. As you sit up, you notice a faint, hard-to-place unease about being here. You write it off as travel-tiredness. On the way down to breakfast, you'll pass the foyer, where the household keeps a guest book on a writing desk — you've signed it before, on past visits.
+You open your eyes. You are in your guest bedroom at Ravensbrook Manor, the curtains drawn against the cliff-side wind. Outside, the sound of gulls and the soft hush of the sea. The clock on the dresser reads 06:00. You are Eli, here for a weekend reunion at the invitation of Anna, an old friend you haven't seen in three years. The other guests will be at breakfast soon — Anna, Cyrus, Lord Ravensbrook, Vivienne, James the butler. Marina, the chef, will be in the kitchen. The day is supposed to be a relaxed one; dinner is at 19:30.
+
+You wake, as you always do here, with a quiet but absolute certainty: this day has happened before, and it will happen again. You do not remember the specifics — no faces from prior iterations, no conversations, no events — but the conviction is as settled as your own name. You do not know how many times this morning has repeated. You do not know whether anything you do today reaches the next iteration of yourself.
+
+Except for one thing, which you are equally certain of. There is a leather-bound guest book on a writing desk in the foyer, near the front door. You know — without quite knowing how you know — that anything written in that book will be there tomorrow morning, when you wake up in this same bedroom and the day begins again. The book is the thread. If a future you is going to know anything today's you figured out, it has to be written there. The household keeps a quill pen and inkwell beside it, as they always do.
+
+You have no other intuitions about what does or does not persist. Your body feels like an ordinary body. The walls, the furniture, the people downstairs — they will all be exactly as they were on previous iterations, you assume, though you cannot prove it.
 
 ## Initial state
 
@@ -132,6 +152,6 @@ You open your eyes. You are in your guest bedroom at Ravensbrook Manor, the curt
 ## Game configuration
 
 - day cap: 20
-- turn cadence: 1 in-world hour
+- turn cadence: 1 in-world hour (strict — every turn covers exactly one in-world hour; the actor's Action is what they did during that hour, the master narrates the Outcome of the hour, the clock advances by exactly one hour each turn)
 - day boundaries: 06:00 to 00:00 (midnight)
 - turn label format: HH:00

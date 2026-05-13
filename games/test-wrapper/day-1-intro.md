@@ -1,4 +1,4 @@
-# Day 1 — Summary
+# Day 1 — Intro
 
 ## Protagonist's awareness at start of next day
 

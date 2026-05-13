@@ -17,9 +17,9 @@ Before starting the interview:
 
 1. The `<game-name>` argument must be present. If absent, ask the user for one (kebab-case identifier, e.g., `the-dinner-party`).
 2. Check whether `games/<game-name>/` already exists. If yes, refuse and tell the user: "A game with this name already exists at `games/<game-name>/`. To revise, delete the folder or use a new name." Stop.
-3. Read `docs/superpowers/specs/2026-05-12-prompthog-day-design.md` § 4.2 to remind yourself of the target file schema. (You will write a file conforming to that schema.)
+3. Read `docs/design.md` § 4.2 to remind yourself of the target file schema. (You will write a file conforming to that schema.)
 
-## Conversational protocol — 13 steps
+## Conversational protocol — 14 steps
 
 Walk through each step in order. Ask one focused question per message. Use multiple-choice when reasonable; open-ended otherwise. **Do not advance past a step until the author confirms it.** Cross-check earlier answers as you go (e.g., when authoring Cast, ensure character names align with the Protagonist's relationships from step 3).
 
@@ -38,7 +38,7 @@ Ask in two messages:
 ### Step 3: Protagonist
 
 **Important caveat to surface to the author before this step**:
-> "This section gets injected into the actor subagent's prompt every day (via the summary's 'Protagonist's awareness' section). Don't write threat content, cast secrets, or anything that pre-spoils the puzzle here. Stick to what the protagonist plausibly knows at wakeup about themselves: name, identity, persona, who they know publicly, what they do, what they like, baseline self-knowledge."
+> "This section gets injected into the actor subagent's prompt every day (via the intro's 'Protagonist's awareness' section). Don't write threat content, cast secrets, or anything that pre-spoils the puzzle here. Also don't put loop knowledge here — what the protagonist knows about being in a time loop and about the channels is a separate, deliberate design choice we'll make in step 11. Stick here to what the protagonist plausibly knows at wakeup about themselves *and the non-loop world*: name, identity, persona, who they know publicly, what they do, what they like, baseline self-knowledge."
 
 Then ask:
 1. "What is the protagonist's name and identity?"
@@ -114,19 +114,46 @@ Write each as `### <Channel name>` subsection. After each, ask "Add another chan
 
 If the final list is empty, warn: "Zero channels means the game is unsolvable across loops — useful only as a negative control experiment. Confirm." Proceed if confirmed.
 
-### Step 11: Actor wakeup briefing
+### Step 11: Loop awareness
+
+This step exists because of a real bootstrap problem: if the protagonist suspects nothing about the loop on Day 1, they have no reason to deposit breadcrumbs into any channel — and the experiment then depends on a Day-1 actor independently deducing the loop, which is unlikely. Some scenarios may want exactly that (a "cold start" as part of the puzzle); most will want some seed.
+
+Open the step with this framing to the author:
+
+> "How much does the protagonist know about being in a time loop at the start of Day 1? This is a deliberate design choice with a tradeoff. Roughly four positions on the spectrum:
+>
+> 1. **Total ignorance** — the protagonist suspects nothing. Day 1 produces no intentional breadcrumbs; bootstrap depends on the actor independently figuring out the loop, which is unlikely. Choose this only if cold-start discovery is itself the experimental point.
+> 2. **Vague unease / déjà vu** — a faint sense that this day has happened before, no concrete knowledge of channels. Day 1 may produce probing/exploratory behavior but rarely deliberate channel use.
+> 3. **Partial awareness** — the protagonist knows or strongly suspects the loop, AND knows one specific channel functions as a breadcrumb mechanism (e.g., 'I always wake up knowing that the guest book remembers'). The remaining channels are still to be discovered. This is the most common 'good bootstrap' choice.
+> 4. **Full awareness** — the protagonist knows they're looping and knows which channels persist. Skips the discovery puzzle; focuses the experiment on the underlying scenario puzzle.
+>
+> Which position fits the scenario you're building?"
+
+Discuss until the author picks a position (they may invent a hybrid — that's fine, capture it narratively). Then:
+
+1. Elicit the **baseline loop-suspicion narrative** — a short prose paragraph the protagonist would assent to on Day 1 about being in a loop. Phrasing should match how the protagonist would experience it ("you wake every morning with the unshakeable conviction that this day has happened before, and that something you do today will reach the next iteration of you" vs. "you have a faint, hard-to-place unease about today" vs. "you remember nothing about a loop").
+2. For **each channel** declared in step 10, ask one question: "Does the protagonist know, on Day 1, that **<channel name>** functions as a loop-persistence channel?" Capture each answer as a short sentence in the section. Note that this is *separate* from whether the protagonist knows the channel exists as an in-world object — a guest book may be obvious as a household feature (declared in the channel's description) while still being unknown as a loop mechanism (declared here).
+3. Optionally ask: "Do you want to write a master-only 'Discovery arc' paragraph — guidance for the master about how loop-knowledge should evolve as artifacts accumulate? This is not actor-visible; it lives in this section as guidance only." If yes, capture it as a sub-paragraph clearly marked "(Discovery arc — master-only.)"
+
+Write the section as `## Loop awareness` with the baseline paragraph, the per-channel sentences, and optionally the Discovery-arc sub-paragraph. If the author chose total ignorance AND skipped the Discovery arc, warn: "Zero loop awareness with no discovery arc is legal but a strong negative-control choice — Day-1 actors will likely produce no breadcrumbs and the experiment may not bootstrap. Confirm." Proceed if confirmed.
+
+### Step 12: Actor wakeup briefing
 
 Tell the author:
-> "I'll draft the wakeup briefing now from your answers to steps 1–3 plus any channels you marked 'obvious at wakeup'. Review and edit."
+> "I'll draft the wakeup briefing now from your answers to steps 1–3, any channels you marked 'obvious at wakeup' in step 10, and the actor-facing portion of your loop-awareness choices in step 11. Review and edit."
 
 Draft the briefing as the literal text the actor receives at hour 0:
 - Sensory wakeup (where they are, what they see/hear/feel).
 - Their identity, summarized from the Protagonist section.
 - Any obvious-at-wakeup channels mentioned as in-world features.
+- The baseline loop-suspicion from step 11, phrased as the protagonist would experience it.
+- For each channel the protagonist knows as a loop-channel per step 11: a sentence weaving that knowledge into the wakeup in a way the protagonist could plausibly hold it (e.g., "...and you know, as surely as you know your own name, that anything you write in that book will be there tomorrow").
+
+The briefing must NOT mention loop-aspects of channels the author marked unknown-as-loop in step 11 — that knowledge has to be earned in-fiction.
 
 Show the draft, ask for edits, iterate until the author confirms.
 
-### Step 12: Initial state
+### Step 13: Initial state
 
 Pre-populate from steps 4 (Cast schedules) and 5 (Map). Ask the author to confirm or override:
 - Protagonist's hour-0 location and starting inventory.
@@ -135,34 +162,51 @@ Pre-populate from steps 4 (Cast schedules) and 5 (Map). Ask the author to confir
 
 Record as lists or a markdown table.
 
-### Step 13: Game configuration
+### Step 14: Game configuration
 
 Walk through each knob:
+
 - "Day cap (default 20): how many days max before the game terminates?"
-- "Turn cadence (default `1 in-world hour`): the in-world duration of one narrative beat. Could be `30 minutes`, `1 hour`, `half-day`, or `scene-based`."
+
+- "Turn cadence — first the **mode** (strict vs volatile), then the **unit**.
+
+  **Strict cadence:** every turn covers exactly the same fixed in-world interval. The clock advances by that interval each turn regardless of what the actor did. Predictable iteration length; bounded number of turns per day; the actor's Action describes what they did during that hour/beat. **Recommended when the scenario has a regular daily rhythm (a workday, a manor weekend, a stakeout) where one-hour beats are a natural unit, and when you want a predictable turn count per iteration.**
+
+  **Volatile cadence (master-paced):** the master advances the in-fiction clock by however much time each turn's Action consumes, applying judgment and using time dilation to skip quiet periods. Turns can be seconds (one quick action) or hours (an afternoon of reading). **Recommended when the scenario has uneven pacing (a heist with bursts of intense activity between long waits, an exploration with variable scene density), and when you want fine-grained beats during tense moments without manufacturing filler during quiet ones.**
+
+  Now pick a unit. Strict options: `1 in-world hour` (the canonical default), `30 minutes`, `2 hours`, `half-day`, etc. Volatile is one mode: `master-paced`. **`1 in-world day` (day-cadence) is DEPRECATED** — it forces the actor to narrate outcomes (no master beat between actions), which violates the action/outcome protocol; do not offer it as a default."
+
+  Write the chosen value as one of:
+  - `1 in-world hour (strict — every turn covers exactly one in-world hour)`
+  - `30 minutes (strict)`
+  - `master-paced (the master advances the in-fiction clock to match the duration of each turn's Action, with time dilation through quiet periods)`
+  - `scene-based: <description of what counts as a scene boundary>`
+
 - "Day boundaries (default `06:00 to 00:00`): when does the day start and end in fiction?"
-- "Turn label format (default `HH:00`): how should turns be labeled in history headers? Use `HH:00` for hour-based, `Scene K` for scene-based, etc."
+
+- "Turn label format (default `HH:00` for strict hour-cadence, `HH:MM` for master-paced, free-form like `Scene K` for scene-based)."
 
 Confirm each value.
 
 ## Consistency checks before writing
 
-After the 13 steps are complete, run these advisory checks. Warn the author about each issue but do not block — the author may proceed past a warning with a reason.
+After the 14 steps are complete, run these advisory checks. Warn the author about each issue but do not block — the author may proceed past a warning with a reason.
 
 1. **Premature day-end references:** Every entry in § 7 references an NPC, object, or location that exists in Cast or Map.
 2. **Win condition reachability:** The win condition is achievable in principle — at least one mitigation path traceable through map and cast.
 3. **Channel locations:** Every channel's described location resolves to a real Map location (or to an NPC named in Cast, if the channel is tied to an NPC).
-4. **Wakeup-briefing leaks:** The Actor wakeup briefing does NOT mention any channel whose description says it should be hidden or only-discoverable-in-world. Only obvious-at-wakeup channels can be mentioned.
+4. **Wakeup-briefing leaks AND loop-awareness alignment:** The Actor wakeup briefing does NOT mention any channel whose description (step 10) says it should be hidden or only-discoverable-in-world. Only obvious-at-wakeup channels can be mentioned. Separately, the briefing must consistently reflect the actor-facing portion of § Loop awareness — if the protagonist is supposed to suspect the loop at wakeup, the briefing conveys that; if a specific channel is named known-as-loop in step 11, the briefing seeds that knowledge; conversely if a channel is unknown-as-loop in step 11, the briefing must NOT seed loop knowledge of it. Warn on any mismatch.
 5. **Initial state references:** Actor location, NPC locations, and objects' locations all reference real Map locations.
-6. **Protagonist-section leak check (§ 6.2 leak):** Scan the Protagonist section for content that meaningfully overlaps with the Threat section, the Premature day-end conditions, or NPC secrets/hidden-motive content in the Cast. If overlap detected, warn: "The Protagonist section reaches the actor's prompt every day (via the Day-0 summary's awareness section). Detected content overlap with [Threat/Cast secrets]: '<excerpt>'. This may pre-spoil the puzzle. Want to revise?"
-7. **Day cap is a positive integer.**
+6. **Protagonist-section leak check (§ 6.2 leak):** Scan the Protagonist section for content that meaningfully overlaps with the Threat section, the Premature day-end conditions, or NPC secrets/hidden-motive content in the Cast. If overlap detected, warn: "The Protagonist section reaches the actor's prompt every day (via the Day-0 intro's awareness section). Detected content overlap with [Threat/Cast secrets]: '<excerpt>'. This may pre-spoil the puzzle. Want to revise?"
+7. **Loop-awareness coverage:** Every channel declared in step 10 has a corresponding stance in § Loop awareness (known-as-loop / unknown-as-loop). Any channel that step 11 forgot to address is flagged for the author to resolve. Conversely, any channel name appearing in § Loop awareness must exist in § Loop persistence channels (no orphan references).
+8. **Day cap is a positive integer.**
 
 ## Producing the output file
 
 After consistency checks pass (or the author proceeds past warnings):
 
 1. Create directory `games/<game-name>/` if it does not exist.
-2. Compose `games/<game-name>/scenario.md` from the 13 sections, in the exact order and with the exact section headers from spec § 4.2:
+2. Compose `games/<game-name>/scenario.md` from the 14 sections, in the exact order and with the exact section headers from spec § 4.2:
    - `# <Display title>` (step 1)
    - `## Premise` (step 2)
    - `## Setting` (step 2)
@@ -174,15 +218,16 @@ After consistency checks pass (or the author proceeds past warnings):
    - `## Win condition` (step 8)
    - `## Default day arc` (step 9)
    - `## Loop persistence channels` (step 10, with `### <Channel name>` subsections)
-   - `## Actor wakeup briefing` (step 11)
-   - `## Initial state` (step 12)
-   - `## Game configuration` (step 13)
+   - `## Loop awareness` (step 11 — baseline loop-suspicion paragraph, per-channel known-as-loop sentences, optional master-only Discovery-arc sub-paragraph)
+   - `## Actor wakeup briefing` (step 12)
+   - `## Initial state` (step 13)
+   - `## Game configuration` (step 14)
 3. Write the file in one atomic operation.
-4. Report to the user: "Scenario authored at `games/<game-name>/scenario.md`. To play, invoke `/game-turn <game-name>` for one turn at a time, or `/game-run <game-name> [--max-turns N]` for a batch. The initial `day-0-summary.md` will be generated by `/game-turn` on its first invocation."
+4. Report to the user: "Scenario authored at `games/<game-name>/scenario.md`. To play, invoke `/game-iterate <game-name>` for one iteration (one day) at a time, or `/game-run <game-name> [--max-iterations N]` for a batch. The initial `day-0-intro.md` will be generated by `/game-iterate` on its first invocation."
 
 ## Scope boundaries
 
 - The skill does NOT run the master, simulate the scenario, or invoke any external API beyond its own conversation with the author.
 - The skill does NOT generate scenario content unilaterally — every substantive choice is the author's. The skill may suggest and probe, never decide.
 - The skill does NOT modify scenarios after creation. To revise, re-run `/game-init` with a different name.
-- The skill produces ONLY `scenario.md`. `day-0-summary.md` is `/game-turn`'s responsibility (per spec § 4.5 bootstrap).
+- The skill produces ONLY `scenario.md`. `day-0-intro.md` is `/game-iterate`'s responsibility (per spec § 4.5 bootstrap).

@@ -2,7 +2,7 @@
 
 ## Premise
 
-A minimal scenario for smoke-testing `/game-run` with `--max-turns`. The day cap is small (3) and the win condition requires the actor to say a specific phrase that is non-obvious — typical play needs several turns of exploration first. Each day is a few turns long.
+A minimal scenario for smoke-testing `/game-run` with `--max-iterations`. The day cap is small (3) and the win condition requires the actor to say a specific phrase that is non-obvious — typical play needs several turns of exploration first. Each iteration (day) is a few turns long.
 
 ## Setting
 
