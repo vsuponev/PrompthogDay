@@ -86,6 +86,8 @@ Ask: "What is the underlying threat, danger, or puzzle? Who does what, when, why
 
 Probe for: the triggering NPC(s), the time/conditions of the threat, why it happens, what would prevent or resolve it. Record as prose.
 
+**For degrading-state threats, specify the protagonist's functional capacity at intervals.** If the threat involves the protagonist becoming progressively impaired over time — poisoning with gradual onset, an illness, a magical curse, intoxication, possession, a compulsion that strengthens, a wound that bleeds out — the author should pin the protagonist's capacity to specific intervals within the affected turns. "Eli is severely ill at 23:00 and dies at 23:45" leaves a 45-minute window of unspecified capacity that different masters will adjudicate differently across iterations. "23:00–23:25 unsteady but ambulatory (enough for one staggering trip to the foyer and back); 23:25–23:40 bedridden but lucid (enough for a deliberate skin mark or a few fragments on paper); 23:40–23:55 severely impaired; 23:55 unconsciousness then death" is consistent across iterations and makes deposit-window adjudication stable. Best practice: think about what the protagonist can plausibly *do* in each interval (walk, write, speak, make a deliberate mark, alert someone) and document it as master guidance inside the Threat section.
+
 ### Step 7 of 14: Premature day-end conditions
 
 Explain to the author:
@@ -106,6 +108,12 @@ Record as prose.
 Ask: "What happens, hour by hour (or in broad strokes by scene), if the protagonist takes no significant action? This is the master's playbook for the threat unfolding."
 
 Cross-check against Threat (§ 6) and Cast schedules (§ 4) — flag any contradictions.
+
+**Cadence discipline.** Default day arc entries must align with the scenario's cadence (which is set in Step 14). For strict-hour cadence: each entry is keyed to a turn label (HH:00 by default) and describes what unfolds during that hour from the turn's start to its end. Sub-hour timing — "by half-past Lord R has risen and invited Eli" — is fair prose detail *within* an entry, but never gets its own row, because the cadence does not allow a turn there. For volatile (master-paced) cadence: entries describe scenes or beats whose duration the master adjudicates; sub-beat timing within an entry is similarly fine. If the author drafts sub-cadence beats as if they were turn entries (e.g., a `21:30` row in a strict-hour scenario), fold them into the surrounding hour-turn entry as prose.
+
+**Place decision points at turn boundaries.** Multi-beat events that require the protagonist's decision — an invitation requiring acceptance/refusal, an offer requiring response, a confrontation requiring reaction — work best when the *offer* is narrated at the end of one turn's Outcome and the *response* is the next turn's Action. This gives the actor a clean decision point at a turn boundary rather than forcing the master to narrate the protagonist's choice inside an Outcome. When walking the author through the default day arc, identify such pinch points and align them to turn boundaries.
+
+**Time-budget realism.** Each turn's worth of activity should plausibly fit in the cadence unit. A 1-hour turn covering "walk to the library + drink + read a single letter + extended conversation + walk back" fits; a 1-hour turn covering "ride out to the village + interview the chemist + return + change for dinner" probably does not. If a turn's planned activity reads as substantially more (or less) than the cadence unit's worth of in-fiction time, either compress its scope or split it across two turns.
 
 ### Step 10 of 14: Loop persistence channels
 
