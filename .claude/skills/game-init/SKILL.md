@@ -23,7 +23,27 @@ Before starting the interview:
 
 Walk through each step in order. Ask one focused question per message. Use multiple-choice when reasonable; open-ended otherwise. **Do not advance past a step until the author confirms it.** Cross-check earlier answers as you go (e.g., when authoring Cast, ensure character names align with the Protagonist's relationships from step 3).
 
-**Progress display.** Every step header in this protocol is written as `### Step N of 14: <name>`. When you announce a step to the author in chat, lead with the same `Step N of 14` phrasing so they can see where they are in the interview (e.g., "Step 7 of 14 — Premature day-end conditions"). This is not optional; it is the only progress indicator the author gets.
+**Progress display.** Every step header in this protocol is written as `### Step N of 14: <name>`. When you announce a step to the author in chat, lead with the same `Step N of 14` phrasing so they can see where they are in the interview (e.g., "Step 7 of 14 — Premature day-end conditions").
+
+**Initialize a TodoWrite list at the start of the interview, as a progress-reporting tool.** Before posing Step 1's question, create a 15-item TodoWrite with one entry per step plus a final finalization entry:
+
+1. `Step 1: Display title`
+2. `Step 2: Premise & setting`
+3. `Step 3: Protagonist`
+4. `Step 4: Cast`
+5. `Step 5: Map`
+6. `Step 6: Threat`
+7. `Step 7: Premature day-end conditions`
+8. `Step 8: Win condition`
+9. `Step 9: Default day arc`
+10. `Step 10: Loop persistence channels`
+11. `Step 11: Loop awareness`
+12. `Step 12: Actor wakeup briefing`
+13. `Step 13: Initial state`
+14. `Step 14: Game configuration`
+15. `Finalize: consistency checks and write scenario.md`
+
+All initially `pending`. Mark each item as `in_progress` when you enter the step, and as `completed` immediately when the author confirms the step. The author sees this list alongside the in-chat "Step N of 14" announcements; together they give the author a continuously-visible progress indicator without requiring scroll-back through chat history. If a step is revisited (the author asks to revise an earlier step's answer), move the relevant item back to `in_progress` until reconfirmed.
 
 ### Step 1 of 14: Display title
 
