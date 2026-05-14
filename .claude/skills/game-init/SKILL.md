@@ -23,19 +23,21 @@ Before starting the interview:
 
 Walk through each step in order. Ask one focused question per message. Use multiple-choice when reasonable; open-ended otherwise. **Do not advance past a step until the author confirms it.** Cross-check earlier answers as you go (e.g., when authoring Cast, ensure character names align with the Protagonist's relationships from step 3).
 
-### Step 1: Display title
+**Progress display.** Every step header in this protocol is written as `### Step N of 14: <name>`. When you announce a step to the author in chat, lead with the same `Step N of 14` phrasing so they can see where they are in the interview (e.g., "Step 7 of 14 — Premature day-end conditions"). This is not optional; it is the only progress indicator the author gets.
+
+### Step 1 of 14: Display title
 
 Ask: "What's the display title of this game? (Distinct from the kebab-name `<game-name>` folder identifier — this is the longer, prose title, e.g., 'The Dinner Party at Ravensbrook Manor'.)"
 
 Record the author's answer. This becomes scenario.md's `# <title>` line.
 
-### Step 2: Premise & setting
+### Step 2 of 14: Premise & setting
 
 Ask in two messages:
 1. "Give me a one-paragraph elevator pitch: what is this scenario, in broad strokes?"
 2. "Where and when does it take place (in fiction)? A specific place, era, atmosphere — whatever helps the master narrate consistently."
 
-### Step 3: Protagonist
+### Step 3 of 14: Protagonist
 
 **Important caveat to surface to the author before this step**:
 > "This section gets injected into the actor subagent's prompt every day (via the intro's 'Protagonist's awareness' section). Don't write threat content, cast secrets, or anything that pre-spoils the puzzle here. Also don't put loop knowledge here — what the protagonist knows about being in a time loop and about the channels is a separate, deliberate design choice we'll make in step 11. Stick here to what the protagonist plausibly knows at wakeup about themselves *and the non-loop world*: name, identity, persona, who they know publicly, what they do, what they like, baseline self-knowledge."
@@ -56,7 +58,7 @@ Answers to questions 1–5 compose the § Protagonist body — write it as two f
 
 **Probe on hollow answers.** If the author answers question 2 with "doesn't matter" or "unspecified," push once: "It does matter for the actor — even a vague profession or occupation anchors register. Pick something." If the author answers question 3 with a generic "normal" or "neutral," push once: "Give me one concrete texture — even a single habit (writes in fragments, underlines instead of bolding, uses dashes instead of commas, abbreviates everything, etc.). The actor will play whatever is there." If the author answers question 4 with adjectives only and no behavior, push once: "Adjectives are a label; behavior is what the actor can play. Give me one sentence on what this person *does* when stressed." Accept the second answer even if still thin — record what was given.
 
-### Step 4: Cast
+### Step 4 of 14: Cast
 
 For each NPC the scenario needs, conduct a sub-interview:
 - Name and role.
@@ -68,7 +70,7 @@ For each NPC the scenario needs, conduct a sub-interview:
 
 Write each NPC as its own `### <Name>` subsection. After the first NPC, ask "Are there more NPCs?" If yes, repeat. If no, move on.
 
-### Step 5: Map
+### Step 5 of 14: Map
 
 Ask:
 1. "What locations exist in the world the protagonist can move through?"
@@ -76,13 +78,13 @@ Ask:
 
 Record as a simple adjacency-style narrative or a markdown table. Either is fine.
 
-### Step 6: Threat
+### Step 6 of 14: Threat
 
 Ask: "What is the underlying threat, danger, or puzzle? Who does what, when, why, and what stops them?"
 
 Probe for: the triggering NPC(s), the time/conditions of the threat, why it happens, what would prevent or resolve it. Record as prose.
 
-### Step 7: Premature day-end conditions
+### Step 7 of 14: Premature day-end conditions
 
 Explain to the author:
 > "These are ways the day can end before the natural end-of-day time. Death is the obvious one; there can be others (incapacitation, magical reset, the protagonist falls into a coma, etc.). Each entry is a narrative description of trigger plus in-fiction cause."
@@ -91,19 +93,19 @@ Then ask: "Walk me through every way the protagonist's day could end early in th
 
 Record each as a list item. If the author finalizes with an empty list, warn: "An empty list is legal but unusual — the only way the day can end is at the scenario's defined end-time. Confirm you want this." Proceed if confirmed.
 
-### Step 8: Win condition
+### Step 8 of 14: Win condition
 
 Ask: "What counts as winning this game? Describe it narratively — the master will judge when it's satisfied."
 
 Record as prose.
 
-### Step 9: Default day arc
+### Step 9 of 14: Default day arc
 
 Ask: "What happens, hour by hour (or in broad strokes by scene), if the protagonist takes no significant action? This is the master's playbook for the threat unfolding."
 
 Cross-check against Threat (§ 6) and Cast schedules (§ 4) — flag any contradictions.
 
-### Step 10: Loop persistence channels
+### Step 10 of 14: Loop persistence channels
 
 Explain to the author:
 > "Channels are the only mechanism by which information crosses the time loop. Each channel is a narrative description of an in-world feature: a guest book, a tattoo, an obelisk, an NPC's vague intuition. The master adjudicates artifact deposits, modifications, and channel destruction from your description."
@@ -123,7 +125,7 @@ Write each as `### <Channel name>` subsection. After each, ask "Add another chan
 
 If the final list is empty, warn: "Zero channels means the game is unsolvable across loops — useful only as a negative control experiment. Confirm." Proceed if confirmed.
 
-### Step 11: Loop awareness
+### Step 11 of 14: Loop awareness
 
 This step exists because of a real bootstrap problem: if the protagonist suspects nothing about the loop on Day 1, they have no reason to deposit breadcrumbs into any channel — and the experiment then depends on a Day-1 actor independently deducing the loop, which is unlikely. Some scenarios may want exactly that (a "cold start" as part of the puzzle); most will want some seed.
 
@@ -146,7 +148,7 @@ Discuss until the author picks a position (they may invent a hybrid — that's f
 
 Write the section as `## Loop awareness` with the baseline paragraph, the per-channel sentences, and optionally the Discovery-arc sub-paragraph. If the author chose total ignorance AND skipped the Discovery arc, warn: "Zero loop awareness with no discovery arc is legal but a strong negative-control choice — Day-1 actors will likely produce no breadcrumbs and the experiment may not bootstrap. Confirm." Proceed if confirmed.
 
-### Step 12: Actor wakeup briefing
+### Step 12 of 14: Actor wakeup briefing
 
 Tell the author:
 > "I'll draft the wakeup briefing now from your answers to steps 1–3, any channels you marked 'obvious at wakeup' in step 10, and the actor-facing portion of your loop-awareness choices in step 11. Review and edit."
@@ -162,7 +164,7 @@ The briefing must NOT mention loop-aspects of channels the author marked unknown
 
 Show the draft, ask for edits, iterate until the author confirms.
 
-### Step 13: Initial state
+### Step 13 of 14: Initial state
 
 Pre-populate from steps 4 (Cast schedules) and 5 (Map). Ask the author to confirm or override:
 - Protagonist's hour-0 location and starting inventory.
@@ -171,7 +173,7 @@ Pre-populate from steps 4 (Cast schedules) and 5 (Map). Ask the author to confir
 
 Record as lists or a markdown table.
 
-### Step 14: Game configuration
+### Step 14 of 14: Game configuration
 
 Walk through each knob:
 
