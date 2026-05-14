@@ -60,6 +60,8 @@ Answers to questions 1–5 compose the § Protagonist body — write it as two f
 
 ### Step 4 of 14: Cast
 
+**Framing rule — describe NPCs by what they *are doing* and *actually want*, not by what they aren't.** Avoid hedges like "X is NOT the murderer" or "Y's secrets are unrelated to the threat" in the Cast section. Every NPC is non-threatening by default; the Threat section is the only place where threats are named, and the master infers everyone else's non-involvement from that. Negations in Cast read as master-meta talk leaking into the character roster and erode its discipline as a self-contained, positively-described ensemble. If you find yourself wanting to write a negation, the right home for the underlying note is either the Threat section (if it's about the threat) or a master-journal seed (if it's adjudication guidance for the master).
+
 For each NPC the scenario needs, conduct a sub-interview:
 - Name and role.
 - Personality (3-5 traits, prose).
@@ -230,6 +232,7 @@ After the 14 steps are complete, run these advisory checks. Warn the author abou
     *Trigger: exactly one NPC in the Cast section has a stated grievance, motive, or hidden negative relationship with the protagonist, and no other character has any ambiguous or threatening motivation.*
     An actor with a single suspicious target will converge immediately, regardless of evidence. The puzzle collapses to "confirm the obvious suspect."
     **Mitigations to suggest:** ensure at least two characters have independently suspicious behaviours, even if only one is the actual threat; consider a red-herring subplot.
+    Beyond *count*, watch *substance*. Each false-suspect's discoverable evidence should constitute real wrongdoing or a real grievance of a different kind — not empty mannerisms. Empty red herrings (a guest who looks shifty but has nothing) are dismissed cheaply by an actor with iterations to spare. Substantive red herrings (a guest carrying an actual flask of unknown contents, a chef keeping an actual ledger, a cousin holding an actual packet of arsenic complexion powder) consume genuine investigative effort because each find *feels* conclusive while being wrong. `games/the-dinner-party/scenario.md` is the worked example: every non-murderer character holds a discoverable means or motive of their own, all real, all the wrong answer.
 
     **d. "The Genre-Canonical Mechanism"**
     *Trigger: the threat delivery mechanism is the single most common mechanism for the scenario's stated genre and setting (1920s country house → poison; noir city → gun; supernatural manor → curse; heist → inside betrayal).*

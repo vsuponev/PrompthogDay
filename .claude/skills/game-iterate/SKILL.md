@@ -167,6 +167,8 @@ Use the gap only when the scenario's mechanics genuinely produce a state the pro
 
 This test applies equally when the actor's prior behavior happened to point in the right direction. A genre-correct hypothesis does not earn early disclosure — only a directed Action does.
 
+**Watch for gratis perception.** The most common way the discipline above gets violated is not by stating canon outright but by phrasing a clue as something the protagonist *passively notices* inside an Outcome: "you note, as you might ordinarily note, that the page edges are slightly powdered"; "his fingertips look faintly stained"; "the lock-plate, you observe, is fresher than the surrounding brass." Each of these satisfies the surface form of perception while smuggling a directed-Action's worth of clue past the gate. The fix is to ask, for any clue you are about to put into Outcome prose: *did the actor's Action specifically orient toward this category of object?* If not, omit. The same discipline applies to the protagonist's own body when the body is a clue surface: "your hand is unsteady" is fair narration of a sensation; "your hand, where you held the page, is unsteady" tags the cause and is a leak.
+
 If the actor's Action description itself contained confabulated outcomes that you stripped in § D, this is the moment to narrate what *actually* happens canonically — which may be quite different from what the actor wrote.
 
 ### G. Atomic write: append the turn entry
