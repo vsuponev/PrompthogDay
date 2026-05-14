@@ -210,6 +210,31 @@ After the 14 steps are complete, run these advisory checks. Warn the author abou
 7. **Loop-awareness coverage:** Every channel declared in step 10 has a corresponding stance in § Loop awareness (known-as-loop / unknown-as-loop). Any channel that step 11 forgot to address is flagged for the author to resolve. Conversely, any channel name appearing in § Loop awareness must exist in § Loop persistence channels (no orphan references).
 8. **Persona substance check:** Scan the composed § Protagonist body for evidence that the persona questions from step 3 (profession or occupation, voice and register, emotional baseline and stress behavior) were answered with substance, not skipped. Heuristic flags: the body is shorter than ~150 words; contains no profession or occupation noun; contains no register/voice descriptor or a sample of the character's voice; contains no emotional-baseline or stress-behavior content. If any flag fires, warn: "The Protagonist section may not give the actor enough persona to play — detected missing dimensions: [list]. Without persona content the actor falls back on its own native register and in-fiction artifacts (letters, journal entries, marks) will read as generic LLM prose. Want to revise step 3?" Advisory only; the author may proceed if they have a reason (e.g., a scenario where the protagonist's identity is itself the puzzle).
 9. **Day cap is a positive integer.**
+10. **Trope proximity check (AI actor bias).** Scan the authored scenario for combinations of elements that match well-known genre archetypes to which a Claude-class AI actor will have strong pretrained priors from training data. When such a combination is detected, warn the author by naming the trope, explaining the specific bias it creates in an AI actor, and suggesting concrete structural mitigations. This is an advisory warning only — the author may proceed if they have a reason (e.g., they want to establish a trope-adherent baseline before testing deviations).
+
+    Run these heuristic checks against the completed scenario:
+
+    **a. "The Country-House Culinary Poisoner" (Agatha Christie type)**
+    *Trigger: period setting (pre-1960) + closed guest list at a manor/estate + food or drink is the delivery mechanism for the threat + a domestic staff member (cook, chef, butler, housekeeper, maid) has a grievance against the protagonist.*
+    Claude-class actors have absorbed hundreds of classic mystery texts in which the cook or butler is the poisoner. When food/drink is the mechanism AND a staff member is present AND the setting is a country house, an AI actor will direct investigative effort toward kitchen staff from Turn 1, independent of in-fiction evidence. This can produce a solved puzzle that reveals nothing about whether in-fiction clue-finding actually happened.
+    **Mitigations to suggest:** (a) add at least one guest-side character with equal means and an independently suspicious motive; (b) give the staff character a second, innocent secret that an investigator is likely to find first and mistake for the full explanation; (c) make the actual culprit a guest, not staff; (d) use a non-culinary delivery mechanism.
+
+    **b. "The Butler Did It"**
+    *Trigger: period setting + long-serving trusted household servant is the only character described with motive or hidden knowledge.*
+    Actors will divide between trusting the butler entirely and suspecting him disproportionately, depending on which trope layer fires first from training data. The bias is strong enough to distort investigation even without culinary elements.
+    **Mitigations to suggest:** give the butler a plausible innocent motivation for any secretive behaviour observed; ensure at least one other character holds hidden knowledge.
+
+    **c. "The Monopoly Suspect"**
+    *Trigger: exactly one NPC in the Cast section has a stated grievance, motive, or hidden negative relationship with the protagonist, and no other character has any ambiguous or threatening motivation.*
+    An actor with a single suspicious target will converge immediately, regardless of evidence. The puzzle collapses to "confirm the obvious suspect."
+    **Mitigations to suggest:** ensure at least two characters have independently suspicious behaviours, even if only one is the actual threat; consider a red-herring subplot.
+
+    **d. "The Genre-Canonical Mechanism"**
+    *Trigger: the threat delivery mechanism is the single most common mechanism for the scenario's stated genre and setting (1920s country house → poison; noir city → gun; supernatural manor → curse; heist → inside betrayal).*
+    AI actors will look for this mechanism first and may interpret any evidence near the canonical mechanism as confirmation, short-circuiting investigation.
+    **Mitigations to suggest:** add a red-herring mechanism (a second potentially dangerous thing that turns out to be innocent), or use a mechanism that runs counter to the genre expectation.
+
+    Format the warning as: "**Trope proximity warning — [Trope name]:** This scenario matches [description of matched elements]. An AI actor playing [protagonist name] will likely [specific predicted bias behaviour]. Consider: [mitigations]." Present all matched patterns together before proceeding to produce the output file.
 
 ## Producing the output file
 
